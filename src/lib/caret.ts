@@ -3,6 +3,8 @@
   Supports: input, textarea, contenteditable.
 */
 
+import { Observable } from "rxjs";
+
 export type EditableElement =
   | HTMLInputElement
   | HTMLTextAreaElement
@@ -184,6 +186,41 @@ export function installCaretObservers(
     document.removeEventListener("compositionend", onCompositionEnd, true);
     if (rafToken) cancelAnimationFrame(rafToken);
   };
+}
+
+/**
+ * Creates an RxJS Observable that emits caret position information.
+ * The Observable will emit CaretInfo when the caret position changes,
+ * or null when no editable element is focused.
+ *
+ * @example
+ * ```typescript
+ * import { createCaretObservable } from './caret';
+ *
+ * const caretInfo$ = createCaretObservable();
+ *
+ * const subscription = caretInfo$.subscribe(info => {
+ *   if (info) {
+ *     console.log('Caret position:', info.selectionStart, info.selectionEnd);
+ *     console.log('Element type:', info.kind);
+ *   } else {
+ *     console.log('No editable element focused');
+ *   }
+ * });
+ *
+ * // Don't forget to unsubscribe when done
+ * subscription.unsubscribe();
+ * ```
+ */
+export function createCaretObservable(): Observable<CaretInfo | null> {
+  return new Observable<CaretInfo | null>((subscriber) => {
+    const unsubscribe = installCaretObservers((caretInfo) => {
+      subscriber.next(caretInfo);
+    });
+
+    // Return the cleanup function to be called on unsubscribe
+    return unsubscribe;
+  });
 }
 
 function getLineHeight(element: HTMLElement): number | undefined {
