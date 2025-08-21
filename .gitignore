@@ -7,6 +7,7 @@ node_modules/
 .out/
 dist/
 build/
+.output/
 
 # Environment variables
 .env
@@ -124,5 +125,3 @@ public
 
 # Project specific
 manifest.json
-
-.output/
