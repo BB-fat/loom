@@ -7,7 +7,7 @@ import prettier from "eslint-plugin-prettier";
 import prettierConfig from "eslint-config-prettier";
 
 export default tseslint.config(
-  { ignores: ["dist", ".wxt"] },
+  { ignores: ["dist", ".wxt", ".output"] },
   {
     extends: [
       js.configs.recommended,
