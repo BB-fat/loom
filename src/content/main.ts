@@ -27,6 +27,96 @@ export default function main() {
   style.display = "none";
   document.body.appendChild(caretWidget);
 
+  // Create ghost text element shown right after the caret
+  const ghostText = document.createElement("div");
+  ghostText.setAttribute("data-loom-ghost-text", "");
+  ghostText.textContent = "Hello World";
+  const ghostStyle = ghostText.style;
+  ghostStyle.position = "absolute";
+  ghostStyle.left = "0px";
+  ghostStyle.top = "0px";
+  ghostStyle.zIndex = "2147483647";
+  ghostStyle.pointerEvents = "none";
+  ghostStyle.userSelect = "none";
+  ghostStyle.whiteSpace = "pre"; // respect spaces for input/textarea
+  ghostStyle.background = "transparent";
+  ghostStyle.border = "none";
+  ghostStyle.margin = "0";
+  ghostStyle.padding = "0";
+  ghostStyle.opacity = "0.35"; // lighter like ghost suggestion
+  ghostStyle.display = "none";
+  document.body.appendChild(ghostText);
+
+  let lastTargetEl: HTMLElement | null = null;
+
+  const isInputLike = (
+    el: HTMLElement | null,
+  ): el is HTMLInputElement | HTMLTextAreaElement => {
+    return (
+      !!el &&
+      (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)
+    );
+  };
+
+  const insertSuggestionAtCaret = (el: HTMLElement, text: string) => {
+    if (!text) return;
+    if (isInputLike(el)) {
+      const input = el;
+      const s = input.selectionStart ?? 0;
+      const e = input.selectionEnd ?? s;
+      const before = input.value.slice(0, s);
+      const after = input.value.slice(e);
+      input.value = before + text + after;
+      const newPos = s + text.length;
+      input.setSelectionRange(newPos, newPos);
+      input.dispatchEvent(
+        new InputEvent("input", {
+          bubbles: true,
+          inputType: "insertText",
+          data: text,
+        }),
+      );
+      return;
+    }
+
+    // contenteditable
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return;
+    const range = sel.getRangeAt(0);
+    range.deleteContents();
+    const tn = document.createTextNode(text);
+    range.insertNode(tn);
+    const newRange = document.createRange();
+    newRange.setStartAfter(tn);
+    newRange.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(newRange);
+    el.dispatchEvent(
+      new InputEvent("input", {
+        bubbles: true,
+        inputType: "insertText",
+        data: text,
+      }),
+    );
+  };
+
+  const syncGhostStyleFromTarget = (el: HTMLElement) => {
+    try {
+      const cs = window.getComputedStyle(el);
+      ghostStyle.fontFamily = cs.fontFamily;
+      ghostStyle.fontSize = cs.fontSize;
+      ghostStyle.fontWeight = cs.fontWeight as string;
+      ghostStyle.fontStyle = cs.fontStyle;
+      ghostStyle.letterSpacing = cs.letterSpacing;
+      ghostStyle.lineHeight = cs.lineHeight;
+      ghostStyle.color = cs.color;
+      // Keep ghost text inline metrics consistent with target's wrapping
+      ghostStyle.whiteSpace = cs.whiteSpace || ghostStyle.whiteSpace;
+    } catch {
+      // If computed style fails, keep defaults
+    }
+  };
+
   const subscription = createCaretObservable().subscribe((info) => {
     console.log("[loom] caret-change", info);
 
@@ -35,6 +125,7 @@ export default function main() {
       return;
     }
 
+    // Update caretWidget position
     if (info && info.pageRect) {
       const { left, top } = info.pageRect;
       caretWidget.style.left = `${left}px`;
@@ -43,7 +134,45 @@ export default function main() {
     } else {
       caretWidget.style.display = "none";
     }
+
+    // Ghost text: show right after caret when there is a focused editable without selection
+    if (info && info.pageRect && info.element) {
+      // Sync style when focus target changes
+      const el = info.element as HTMLElement;
+      if (el !== lastTargetEl) {
+        lastTargetEl = el;
+        syncGhostStyleFromTarget(el);
+      }
+
+      const hasSelection = Boolean(
+        (info.selectionStart != null &&
+          info.selectionEnd != null &&
+          info.selectionStart !== info.selectionEnd) ||
+          (info.selectionText && info.selectionText.length > 0),
+      );
+
+      if (!info.isComposing && !hasSelection) {
+        const { left, top } = info.pageRect;
+        ghostText.textContent = "Hello World";
+        ghostStyle.left = `${left}px`;
+        ghostStyle.top = `${top}px`;
+        ghostStyle.display = "block";
+      } else {
+        ghostStyle.display = "none";
+      }
+    } else {
+      ghostStyle.display = "none";
+    }
   });
+
+  const onKeydown = (e: KeyboardEvent) => {
+    if (e.key === "Tab" && ghostStyle.display !== "none" && lastTargetEl) {
+      e.preventDefault();
+      insertSuggestionAtCaret(lastTargetEl, ghostText.textContent || "");
+      ghostStyle.display = "none";
+    }
+  };
+  document.addEventListener("keydown", onKeydown, true);
 
   // Cleanup if the page unloads
   window.addEventListener(
@@ -54,6 +183,10 @@ export default function main() {
         if (caretWidget.parentNode) {
           caretWidget.parentNode.removeChild(caretWidget);
         }
+        if (ghostText.parentNode) {
+          ghostText.parentNode.removeChild(ghostText);
+        }
+        document.removeEventListener("keydown", onKeydown, true);
       } catch {
         // Swallow errors to not break the page
       }
