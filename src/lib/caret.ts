@@ -3,29 +3,68 @@
   Supports: input, textarea, contenteditable.
 */
 
-import { Observable } from "rxjs";
+import { distinctUntilChanged, Observable } from "rxjs";
+import { isEqual } from "./equal";
 
 export type EditableElement =
   | HTMLInputElement
   | HTMLTextAreaElement
   | HTMLElement;
 
-export type EditableKind = "input" | "textarea" | "contenteditable" | "other";
+export interface SelectionInfo {
+  start?: number;
+  end?: number;
+  direction?: "forward" | "backward" | "none";
+  text?: string;
+}
 
 export interface CaretInfo {
   element: EditableElement;
-  kind: EditableKind;
   isComposing: boolean;
-  selectionStart?: number;
-  selectionEnd?: number;
-  selectionDirection?: "forward" | "backward" | "none";
-  selectionText?: string;
+  selection?: SelectionInfo;
   rect?: DOMRect;
   pageRect?: { left: number; top: number; width: number; height: number };
   lineHeight?: number;
 }
 
-export function getFocusedEditableElement(): EditableElement | null {
+/**
+ * Creates an RxJS Observable that emits caret position information.
+ * The Observable will emit CaretInfo when the caret position changes,
+ * or null when no editable element is focused.
+ *
+ * @example
+ * ```typescript
+ * import { createCaretObservable } from './caret';
+ *
+ * const caretInfo$ = createCaretObservable();
+ *
+ * const subscription = caretInfo$.subscribe(info => {
+ *   if (info) {
+ *     if (info.selection) {
+ *       console.log('Selection:', info.selection.start, info.selection.end);
+ *       console.log('Selected text:', info.selection.text);
+ *     } else {
+ *       console.log('Caret position with no selection');
+ *     }
+ *   } else {
+ *     console.log('No editable element focused');
+ *   }
+ * });
+ *
+ * // Don't forget to unsubscribe when done
+ * subscription.unsubscribe();
+ * ```
+ */
+export function createCaretObservable(): Observable<CaretInfo | null> {
+  return new Observable<CaretInfo | null>((subscriber) => {
+    const unsubscribe = installCaretObservers((caretInfo) => {
+      subscriber.next(caretInfo);
+    });
+    return unsubscribe;
+  }).pipe(distinctUntilChanged((prev, curr) => isEqual(prev, curr)));
+}
+
+function getFocusedEditableElement(): EditableElement | null {
   const active = (document.activeElement || null) as HTMLElement | null;
   if (!active) return null;
 
@@ -52,23 +91,11 @@ export function getFocusedEditableElement(): EditableElement | null {
   return null;
 }
 
-export function getEditableKind(element: EditableElement): EditableKind {
-  if (element instanceof HTMLTextAreaElement) return "textarea";
-  if (element instanceof HTMLInputElement) return "input";
-  if ((element as HTMLElement).isContentEditable) return "contenteditable";
-  return "other";
-}
-
-export function computeCaretInfo(isComposing: boolean): CaretInfo | null {
+function computeCaretInfo(isComposing: boolean): CaretInfo | null {
   const element = getFocusedEditableElement();
   if (!element) return null;
-  const kind = getEditableKind(element);
-
   let rect: DOMRect | undefined;
-  let selectionStart: number | undefined;
-  let selectionEnd: number | undefined;
-  let selectionDirection: "forward" | "backward" | "none" | undefined;
-  let selectionText: string | undefined;
+  let selection: SelectionInfo | undefined;
   let lineHeight: number | undefined;
 
   if (
@@ -76,18 +103,21 @@ export function computeCaretInfo(isComposing: boolean): CaretInfo | null {
     element instanceof HTMLInputElement
   ) {
     const input = element;
-    selectionStart = input.selectionStart ?? undefined;
-    selectionEnd = input.selectionEnd ?? undefined;
+    const start = input.selectionStart ?? undefined;
+    const end = input.selectionEnd ?? undefined;
     const dir = input.selectionDirection;
-    selectionDirection = dir == null ? undefined : dir;
-    if (
-      selectionStart != null &&
-      selectionEnd != null &&
-      selectionStart !== selectionEnd &&
-      input.value
-    ) {
-      selectionText = input.value.slice(selectionStart, selectionEnd);
+    const direction = dir == null ? undefined : dir;
+
+    // 检查是否有选中的文本
+    if (start != null && end != null && start !== end && input.value) {
+      selection = {
+        start,
+        end,
+        direction,
+        text: input.value.slice(start, end),
+      };
     }
+
     rect = getCaretRectForInputLike(input);
     lineHeight = getLineHeight(input);
   } else {
@@ -95,7 +125,12 @@ export function computeCaretInfo(isComposing: boolean): CaretInfo | null {
     const sel = window.getSelection();
     if (sel && sel.rangeCount > 0) {
       const range = sel.getRangeAt(0);
-      selectionText = range.toString();
+      const text = range.toString();
+
+      // 检查是否有选中的文本
+      if (text && text.length > 0) {
+        selection = { text };
+      }
     }
     lineHeight = getLineHeight(element);
   }
@@ -111,21 +146,15 @@ export function computeCaretInfo(isComposing: boolean): CaretInfo | null {
 
   return {
     element,
-    kind,
     isComposing,
-    selectionStart,
-    selectionEnd,
-    selectionDirection,
-    selectionText,
+    selection,
     rect,
     pageRect,
     lineHeight,
   };
 }
 
-export function installCaretObservers(
-  onChange: (info: CaretInfo | null) => void,
-) {
+function installCaretObservers(onChange: (info: CaretInfo | null) => void) {
   let composing = false;
   let rafToken = 0;
 
@@ -186,41 +215,6 @@ export function installCaretObservers(
     document.removeEventListener("compositionend", onCompositionEnd, true);
     if (rafToken) cancelAnimationFrame(rafToken);
   };
-}
-
-/**
- * Creates an RxJS Observable that emits caret position information.
- * The Observable will emit CaretInfo when the caret position changes,
- * or null when no editable element is focused.
- *
- * @example
- * ```typescript
- * import { createCaretObservable } from './caret';
- *
- * const caretInfo$ = createCaretObservable();
- *
- * const subscription = caretInfo$.subscribe(info => {
- *   if (info) {
- *     console.log('Caret position:', info.selectionStart, info.selectionEnd);
- *     console.log('Element type:', info.kind);
- *   } else {
- *     console.log('No editable element focused');
- *   }
- * });
- *
- * // Don't forget to unsubscribe when done
- * subscription.unsubscribe();
- * ```
- */
-export function createCaretObservable(): Observable<CaretInfo | null> {
-  return new Observable<CaretInfo | null>((subscriber) => {
-    const unsubscribe = installCaretObservers((caretInfo) => {
-      subscriber.next(caretInfo);
-    });
-
-    // Return the cleanup function to be called on unsubscribe
-    return unsubscribe;
-  });
 }
 
 function getLineHeight(element: HTMLElement): number | undefined {

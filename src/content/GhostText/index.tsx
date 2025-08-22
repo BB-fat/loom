@@ -1,6 +1,6 @@
 import { useKeyboardListener } from "@/hooks/keyboard";
 import { createCaretObservable } from "@/lib/caret";
-import { useRef } from "react";
+import { useRef, useState, useEffect, useCallback } from "react";
 
 export default function GhostText() {
   const ref = useRef<HTMLDivElement>(null);
@@ -34,6 +34,8 @@ export default function GhostText() {
         return;
       }
 
+      console.log("[loom] caret-event", info);
+
       if (info && info.pageRect && info.element) {
         const el = info.element as HTMLElement;
         if (el !== lastTargetEl.current) {
@@ -41,12 +43,7 @@ export default function GhostText() {
           syncGhostStyleFromTarget(el);
         }
 
-        const hasSelection = Boolean(
-          (info.selectionStart != null &&
-            info.selectionEnd != null &&
-            info.selectionStart !== info.selectionEnd) ||
-            (info.selectionText && info.selectionText.length > 0),
-        );
+        const hasSelection = Boolean(info.selection);
 
         if (!info.isComposing && !hasSelection) {
           setShow(true);
@@ -56,6 +53,8 @@ export default function GhostText() {
         } else {
           setShow(false);
         }
+      } else {
+        setShow(false);
       }
     });
     return () => {
