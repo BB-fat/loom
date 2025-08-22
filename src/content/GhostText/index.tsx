@@ -20,7 +20,8 @@ export default function GhostText() {
       ghostStyle.fontStyle = cs.fontStyle;
       ghostStyle.letterSpacing = cs.letterSpacing;
       ghostStyle.lineHeight = cs.lineHeight;
-      ghostStyle.color = cs.color;
+      // Override color to light gray for ghost text appearance
+      ghostStyle.color = "#9ca3af";
       // Keep ghost text inline metrics consistent with target's wrapping
       ghostStyle.whiteSpace = cs.whiteSpace || ghostStyle.whiteSpace;
     } catch {
@@ -77,7 +78,8 @@ export default function GhostText() {
         display: show ? "block" : "none",
         position: "absolute",
         zIndex: 2147483647,
-        color: "#b4b4b4",
+        color: "#9ca3af", // Light gray color for ghost text
+        opacity: 0.7, // Additional opacity for more subtle appearance
       }}
     >
       Hello World
