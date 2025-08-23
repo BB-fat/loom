@@ -1,12 +1,20 @@
 import { ExtMessage, onMessageObservable } from "@/lib/message";
 import { Observable, share } from "rxjs";
+import TextSuggestion from "./text-suggestion";
+
+export type BehaviorObservable = Observable<ExtMessage<"dispatchBehaviors">>;
 
 class LoomAgent {
   private static instance: LoomAgent;
-  private behaviorObservable: Observable<ExtMessage<"dispatchBehaviors">>;
+  private behaviorObservable: BehaviorObservable;
+
+  private textSuggestion: TextSuggestion;
+
   private constructor() {
     this.behaviorObservable =
       onMessageObservable("dispatchBehaviors").pipe(share());
+
+    this.textSuggestion = new TextSuggestion(this.behaviorObservable);
   }
 
   public static getInstance(): LoomAgent {

@@ -8,4 +8,8 @@ export default interface Behavior {
 
 export type BehaviorType = "caret-event" | "caret-lost";
 
-export type BehaviorData = CaretInfo;
+export type BehaviorData = CaretEvent;
+
+export interface CaretEvent extends CaretInfo {
+  inputValue?: string;
+}
