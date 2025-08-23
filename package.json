@@ -19,6 +19,7 @@
   "dependencies": {
     "@webext-core/messaging": "^2.3.0",
     "antd": "^5.27.1",
+    "openai": "^5.15.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-fast-compare": "^3.2.2",
