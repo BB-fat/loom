@@ -6,5 +6,6 @@ export default defineConfig({
   srcDir: "src",
   manifest: {
     name: "Loom",
+    permissions: ["storage"],
   },
 });
