@@ -1,15 +1,7 @@
 import { useEffect, useRef } from "react";
 import useWXTStorage from "@/hooks/use-wxt-storage";
 import { LLMAPIConfig, llmApiConfig, llmModel } from "@/lib/storage";
-import {
-  Button,
-  Card,
-  Form,
-  FormInstance,
-  Input,
-  Typography,
-  message,
-} from "antd";
+import { Button, Card, Form, Input, Typography, message } from "antd";
 import "./App.css";
 
 function App() {
@@ -19,17 +11,18 @@ function App() {
   } as LLMAPIConfig);
   const [storedModel, setStoredModel] = useWXTStorage(llmModel, "");
 
-  const formRef = useRef<FormInstance>(null);
+  const [form] = Form.useForm();
   const [msg, contextHolder] = message.useMessage();
+  const userTouchedRef = useRef(false);
 
   useEffect(() => {
-    if (!formRef.current) return;
-    formRef.current.setFieldsValue({
+    if (userTouchedRef.current) return;
+    form.setFieldsValue({
       baseUrl: storedApiConfig?.baseUrl ?? "",
       apiKey: storedApiConfig?.apiKey ?? "",
       model: storedModel ?? "",
     });
-  }, [storedApiConfig, storedModel]);
+  }, [form, storedApiConfig, storedModel]);
 
   const handleFinish = (values: {
     baseUrl: string;
@@ -50,9 +43,12 @@ function App() {
     <Card title="Loom 模型设置" style={{ maxWidth: 420 }}>
       {contextHolder}
       <Form
-        ref={formRef}
+        form={form}
         layout="vertical"
         onFinish={handleFinish}
+        onFieldsChange={() => {
+          userTouchedRef.current = true;
+        }}
         autoComplete="off"
       >
         <Form.Item

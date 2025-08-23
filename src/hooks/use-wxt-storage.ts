@@ -5,23 +5,33 @@ export default function useWXTStorage<
   TValue,
   TMetadata extends Record<string, unknown> = {},
 >(storage: WxtStorageItem<TValue, TMetadata>, defaultValue: TValue) {
-  const [value, setValue] = useState<TValue | null>(
-    (defaultValue as TValue | null) ?? null,
-  );
+  const [value, setValue] = useState<TValue>(defaultValue);
 
   useEffect(() => {
-    storage.getValue().then(setValue);
-    const unwatch = storage.watch((newValue) => {
-      setValue(newValue);
+    let isMounted = true;
+
+    storage.getValue().then((val) => {
+      if (isMounted) {
+        setValue(val ?? defaultValue);
+      }
     });
+
+    const unwatch = storage.watch((newValue) => {
+      if (isMounted) {
+        setValue(newValue ?? defaultValue);
+      }
+    });
+
     return () => {
+      isMounted = false;
       unwatch();
     };
-  }, [storage]);
+  }, [storage, defaultValue]);
 
   const setter = useCallback(
     (nextValue: TValue) => {
       storage.setValue(nextValue);
+      // Optimistic update
       setValue(nextValue);
     },
     [storage],
