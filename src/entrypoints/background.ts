@@ -1,3 +1,3 @@
-export default defineBackground(() => {
-  console.log("Hello background!", { id: browser.runtime.id });
-});
+import main from "@/background/main";
+
+export default defineBackground(main);

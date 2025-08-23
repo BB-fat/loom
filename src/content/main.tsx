@@ -1,6 +1,8 @@
 import { ContentScriptContext } from "wxt/utils/content-script-context";
 import ReactDOM from "react-dom/client";
 import GhostText from "./GhostText";
+import "./behavior-tracker";
+import "./suggestion-client";
 
 export default async function main(ctx: ContentScriptContext) {
   console.log("[loom] Content script loaded.");

@@ -35,8 +35,6 @@ export default function GhostText() {
         return;
       }
 
-      console.log("[loom] caret-event", info);
-
       if (info && info.pageRect && info.element) {
         const el = info.element as HTMLElement;
         if (el !== lastTargetEl.current) {
