@@ -1,4 +1,9 @@
-import { defineExtensionMessaging } from "@webext-core/messaging";
+import {
+  defineExtensionMessaging,
+  ExtensionMessage,
+  Message,
+} from "@webext-core/messaging";
+import { Observable } from "rxjs";
 import Behavior from "./behavior";
 import Suggestion from "./suggestion";
 
@@ -10,3 +15,18 @@ interface ProtocolMap {
 
 export const { sendMessage, onMessage } =
   defineExtensionMessaging<ProtocolMap>();
+
+export type ExtMessage<T extends keyof ProtocolMap> = Message<ProtocolMap, T> &
+  ExtensionMessage;
+
+export const onMessageObservable = <T extends keyof ProtocolMap>(type: T) => {
+  return new Observable<ExtMessage<T>>((subscriber) => {
+    const removeListener = onMessage(type, (message) => {
+      subscriber.next(message);
+    });
+
+    return () => {
+      removeListener();
+    };
+  });
+};
