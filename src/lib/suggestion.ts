@@ -8,4 +8,4 @@ export type SuggestionType = "text-suggestion";
 
 export type SuggestionData = TextSuggestion;
 
-export interface TextSuggestion {}
+export type TextSuggestion = string;

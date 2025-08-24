@@ -1,6 +1,17 @@
+import { ExtMessage, onMessageObservable } from "@/lib/message";
+import { Observable, share } from "rxjs";
+
 class SuggestionClient {
   private static instance: SuggestionClient;
-  private constructor() {}
+
+  public readonly suggestionObservable: Observable<
+    ExtMessage<"dispatchSuggestion">
+  >;
+
+  private constructor() {
+    this.suggestionObservable =
+      onMessageObservable("dispatchSuggestion").pipe(share());
+  }
 
   public static getInstance(): SuggestionClient {
     if (!SuggestionClient.instance) {

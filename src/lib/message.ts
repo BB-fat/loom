@@ -8,9 +8,9 @@ import Behavior from "./behavior";
 import Suggestion from "./suggestion";
 
 interface ProtocolMap {
-  dispatchBehaviors: (behaviors: Behavior[]) => void;
+  dispatchBehavior: (behavior: Behavior) => void;
 
-  dispatchSuggestions: (suggestions: Suggestion[]) => void;
+  dispatchSuggestion: (suggestion: Suggestion) => void;
 }
 
 export const { sendMessage, onMessage } =

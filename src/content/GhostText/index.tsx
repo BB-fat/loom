@@ -1,11 +1,18 @@
 import { useKeyboardListener } from "@/hooks/keyboard";
-import { createCaretObservable } from "@/lib/caret";
 import { useRef, useState, useEffect, useCallback } from "react";
+import behaviorTracker from "@/content/behavior-tracker";
+import suggestionClient from "@/content/suggestion-client";
+import { useObservable } from "@/hooks/observable";
+import { filter, map } from "rxjs";
 
 export default function GhostText() {
   const ref = useRef<HTMLDivElement>(null);
   const lastTargetEl = useRef<HTMLElement | null>(null);
-  const [show, setShow] = useState(false);
+  const [suggestion, setSuggestion] = useState<string | null>(null);
+
+  const caretInfo = useObservable(behaviorTracker.caretObservable);
+
+  const show = suggestion && caretInfo?.element;
 
   const syncGhostStyleFromTarget = useCallback((el: HTMLElement) => {
     const ghostStyle = ref.current?.style;
@@ -30,42 +37,53 @@ export default function GhostText() {
   }, []);
 
   useEffect(() => {
-    const subscription = createCaretObservable().subscribe((info) => {
-      if (!ref.current) {
-        return;
-      }
+    if (caretInfo) {
+      setSuggestion(null);
+    }
+  }, [caretInfo]);
 
-      if (info && info.pageRect && info.element) {
-        const el = info.element as HTMLElement;
-        if (el !== lastTargetEl.current) {
-          lastTargetEl.current = el;
-          syncGhostStyleFromTarget(el);
-        }
+  useEffect(() => {
+    const subscription = suggestionClient.suggestionObservable
+      .pipe(
+        map((s) => s.data),
+        filter((s) => s.type === "text-suggestion"),
+        map((s) => s.data as string),
+      )
+      .subscribe((suggestion) => {
+        console.log("[loom] suggestion", suggestion);
+        setSuggestion(suggestion);
+      });
 
-        const hasSelection = Boolean(info.selection);
-
-        if (!info.isComposing && !hasSelection) {
-          setShow(true);
-          const { left, top } = info.pageRect;
-          ref.current.style.left = `${left}px`;
-          ref.current.style.top = `${top}px`;
-        } else {
-          setShow(false);
-        }
-      } else {
-        setShow(false);
-      }
-    });
     return () => {
       subscription.unsubscribe();
     };
-  }, [syncGhostStyleFromTarget]);
+  }, []);
+
+  useEffect(() => {
+    if (suggestion && caretInfo?.element) {
+      const el = caretInfo.element as HTMLElement;
+      if (el !== lastTargetEl.current) {
+        lastTargetEl.current = el;
+        syncGhostStyleFromTarget(el);
+      }
+
+      if (caretInfo.pageRect) {
+        const { left, top } = caretInfo.pageRect;
+        if (ref.current) {
+          ref.current.style.left = `${left}px`;
+          ref.current.style.top = `${top}px`;
+        }
+      }
+    }
+  }, [suggestion, caretInfo, syncGhostStyleFromTarget]);
 
   useKeyboardListener("keydown", (e) => {
     if (e.key === "Tab" && show && lastTargetEl.current) {
       e.preventDefault();
-      insertSuggestionAtCaret(lastTargetEl.current, "Hello World");
-      setShow(false);
+      insertSuggestionAtCaret(lastTargetEl.current, suggestion);
+      setSuggestion(null);
+    } else if (e.key === "Escape") {
+      setSuggestion(null);
     }
   });
 
@@ -80,7 +98,7 @@ export default function GhostText() {
         opacity: 0.7, // Additional opacity for more subtle appearance
       }}
     >
-      Hello World
+      {suggestion}
     </div>
   );
 }

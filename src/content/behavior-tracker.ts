@@ -1,12 +1,16 @@
-import { createCaretObservable, EditableElement } from "@/lib/caret";
+import { CaretInfo, createCaretObservable, EditableElement } from "@/lib/caret";
 import Behavior from "@/lib/behavior";
 import uuid from "@/lib/uuid";
 import { sendMessage } from "@/lib/message";
+import { Observable, share } from "rxjs";
 
 class BehaviorTracker {
   private static instance: BehaviorTracker;
+
   private constructor() {
-    createCaretObservable().subscribe((info) => {
+    this.caretObservable = createCaretObservable().pipe(share());
+
+    this.caretObservable.subscribe((info) => {
       console.log("[loom] caret-event", info);
       const id = uuid();
       if (info) {
@@ -37,6 +41,8 @@ class BehaviorTracker {
     return BehaviorTracker.instance;
   }
 
+  public readonly caretObservable: Observable<CaretInfo | null>;
+
   private getInputValue(element: EditableElement): string | null {
     if (
       element instanceof HTMLInputElement ||
@@ -50,7 +56,7 @@ class BehaviorTracker {
   }
 
   private sendBehavior(behavior: Behavior) {
-    sendMessage("dispatchBehaviors", [behavior]);
+    sendMessage("dispatchBehavior", behavior);
   }
 }
 
