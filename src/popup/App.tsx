@@ -174,7 +174,26 @@ function App() {
           style={{ marginTop: 12 }}
         >
           <Form.Item
-            label="主模板内容"
+            label={
+              <Space
+                align="center"
+                style={{ width: "100%", justifyContent: "space-between" }}
+              >
+                <Typography.Text>主模板内容</Typography.Text>
+                <Button
+                  size="small"
+                  onClick={() => {
+                    const defaultValue = promptTemplate.fallback;
+                    tplUserTouchedRef.current = false;
+                    tplSaveSubjectRef.current?.next(
+                      defaultValue as TemplateFormValues,
+                    );
+                  }}
+                >
+                  恢复默认模板
+                </Button>
+              </Space>
+            }
             name="content"
             rules={[{ required: true, message: "请输入模板内容" }]}
           >
@@ -216,16 +235,6 @@ function App() {
               </>
             )}
           </Form.List>
-
-          <Space style={{ marginTop: 8 }}>
-            <Button
-              onClick={() => {
-                promptTemplate.removeValue();
-              }}
-            >
-              恢复默认模板
-            </Button>
-          </Space>
         </Form>
       </Card>
     </div>
