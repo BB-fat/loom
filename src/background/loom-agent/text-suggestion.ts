@@ -8,6 +8,7 @@ import {
   finalize,
   timeout,
   switchMap,
+  tap,
 } from "rxjs";
 import { BehaviorObservable } from ".";
 import type Behavior from "@/lib/behavior";
@@ -31,63 +32,13 @@ export default class TextSuggestion {
         switchMap((message) => {
           console.log("[loom] message", message);
           const behavior = message.data;
-          if (behavior.type === "caret-lost") {
+          const tabId = message.sender.tab?.id ?? 0;
+          if (behavior.type === "caret-lost" || !tabId) {
             return EMPTY;
           }
-          // 请求大模型（可被 switchMap 取消）
-          return defer(() => {
-            const controller = new AbortController();
-
-            const request$ = from(
-              (async () => {
-                const [config, model] = await Promise.all([
-                  llmApiConfig.getValue(),
-                  llmModel.getValue(),
-                ]);
-
-                if (!config?.apiKey || !config?.baseUrl || !model) {
-                  console.error("LLM config or model missing");
-                  throw new Error("LLM config or model missing");
-                }
-
-                const client = new OpenAI({
-                  apiKey: config.apiKey,
-                  baseURL: config.baseUrl,
-                  dangerouslyAllowBrowser: true,
-                });
-
-                const prompt = buildPromptFromBehavior(behavior);
-
-                console.log("[loom] prompt", prompt);
-
-                const response = await client.chat.completions.create(
-                  {
-                    model,
-                    messages: [
-                      {
-                        role: "user",
-                        content: prompt ?? "",
-                      },
-                    ],
-                  },
-                  { signal: controller.signal },
-                );
-
-                const text = getResponseText(response);
-                console.log("[loom] suggestion:", text);
-                if (text === "NULL") {
-                  return EMPTY;
-                }
-
-                sendSuggestion(text, message.sender.tab?.id ?? 0);
-                // 可在此把结果通过消息或存储传给前端
-                // 例如：console.log("LLM suggestion:", text);
-                return text;
-              })(),
-            ).pipe(finalize(() => controller.abort()));
-
-            return request$;
-          }).pipe(
+          return requestSuggestion$(behavior).pipe(
+            filter((text) => Boolean(text) && text !== "NULL"),
+            tap((text) => sendSuggestion(text, tabId)),
             timeout(15000),
             catchError((_err) => {
               // 忽略取消与配置缺失等错误，避免中断主流
@@ -102,6 +53,7 @@ export default class TextSuggestion {
 }
 
 function sendSuggestion(suggestion: string, tabId: number) {
+  console.log("[loom] suggestion:", suggestion);
   const s: Suggestion = {
     id: uuid(),
     type: "text-suggestion",
@@ -161,4 +113,49 @@ function getResponseText(response: unknown): string {
   }
 
   return "";
+}
+
+// 将一次建议请求封装为可取消的 Observable<string>
+function requestSuggestion$(behavior: Behavior) {
+  return defer(() => {
+    const controller = new AbortController();
+
+    const promise = (async () => {
+      const [config, model] = await Promise.all([
+        llmApiConfig.getValue(),
+        llmModel.getValue(),
+      ]);
+
+      if (!config?.apiKey || !config?.baseUrl || !model) {
+        console.error("LLM config or model missing");
+        throw new Error("LLM config or model missing");
+      }
+
+      const client = new OpenAI({
+        apiKey: config.apiKey,
+        baseURL: config.baseUrl,
+        dangerouslyAllowBrowser: true,
+      });
+
+      const prompt = buildPromptFromBehavior(behavior);
+      console.log("[loom] prompt", prompt);
+
+      const response = await client.chat.completions.create(
+        {
+          model,
+          messages: [
+            {
+              role: "user",
+              content: prompt ?? "",
+            },
+          ],
+        },
+        { signal: controller.signal },
+      );
+
+      return getResponseText(response);
+    })();
+
+    return from(promise).pipe(finalize(() => controller.abort()));
+  });
 }
