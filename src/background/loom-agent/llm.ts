@@ -82,6 +82,7 @@ export function requestLLM$(prompt: string) {
               content: prompt ?? "",
             },
           ],
+          temperature: 0,
         },
         { signal: controller.signal },
       );
