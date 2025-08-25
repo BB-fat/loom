@@ -1,7 +1,10 @@
 import { useEffect, useRef } from "react";
 import useWXTStorage from "@/hooks/use-wxt-storage";
 import { LLMAPIConfig, llmApiConfig, llmModel } from "@/lib/storage";
-import { Button, Card, Form, Input, Typography, message } from "antd";
+import { Card, Form, Input } from "antd";
+import isEqual from "react-fast-compare";
+import { Subject } from "rxjs";
+import { debounceTime, distinctUntilChanged } from "rxjs/operators";
 import "./App.css";
 
 function App() {
@@ -11,9 +14,18 @@ function App() {
   } as LLMAPIConfig);
   const [storedModel, setStoredModel] = useWXTStorage(llmModel, "");
 
+  type FormValues = {
+    baseUrl?: string;
+    apiKey?: string;
+    model?: string;
+  };
+
   const [form] = Form.useForm();
-  const [msg, contextHolder] = message.useMessage();
   const userTouchedRef = useRef(false);
+  const saveSubjectRef = useRef<Subject<FormValues> | null>(null);
+  if (!saveSubjectRef.current) {
+    saveSubjectRef.current = new Subject<FormValues>();
+  }
 
   useEffect(() => {
     if (userTouchedRef.current) return;
@@ -24,30 +36,33 @@ function App() {
     });
   }, [form, storedApiConfig, storedModel]);
 
-  const handleFinish = (values: {
-    baseUrl: string;
-    apiKey: string;
-    model: string;
-  }) => {
-    const nextApi = {
-      apiKey: values.apiKey.trim(),
-      baseUrl: values.baseUrl.trim(),
-    };
-    const nextModel = values.model.trim();
-    setStoredApiConfig(nextApi);
-    setStoredModel(nextModel);
-    msg.success("已保存");
-  };
+  useEffect(() => {
+    const subscription = saveSubjectRef
+      .current!.pipe(
+        debounceTime(400),
+        distinctUntilChanged((a, b) => isEqual(a, b)),
+      )
+      .subscribe((allValues) => {
+        const nextApi = {
+          apiKey: (allValues.apiKey ?? "").trim(),
+          baseUrl: (allValues.baseUrl ?? "").trim(),
+        } as LLMAPIConfig;
+        const nextModel = (allValues.model ?? "").trim();
+        setStoredApiConfig(nextApi);
+        setStoredModel(nextModel);
+      });
+
+    return () => subscription.unsubscribe();
+  }, [setStoredApiConfig, setStoredModel]);
 
   return (
-    <Card title="Loom 模型设置" style={{ maxWidth: 420 }}>
-      {contextHolder}
+    <Card title="Loom 模型设置" style={{ maxWidth: 420, border: "none" }}>
       <Form
         form={form}
         layout="vertical"
-        onFinish={handleFinish}
-        onFieldsChange={() => {
+        onValuesChange={(_, allValues) => {
           userTouchedRef.current = true;
+          saveSubjectRef.current?.next(allValues as FormValues);
         }}
         autoComplete="off"
       >
@@ -74,16 +89,7 @@ function App() {
         >
           <Input placeholder="gpt-4o-mini / doubao / deepseek" />
         </Form.Item>
-
-        <Form.Item>
-          <Button type="primary" htmlType="submit" block>
-            保存
-          </Button>
-        </Form.Item>
       </Form>
-      <Typography.Paragraph type="secondary" style={{ marginTop: -8 }}>
-        以上配置仅保存在本地浏览器存储中。
-      </Typography.Paragraph>
     </Card>
   );
 }
