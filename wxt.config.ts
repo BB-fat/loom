@@ -8,4 +8,10 @@ export default defineConfig({
     name: "Loom",
     permissions: ["storage"],
   },
+  webExt: {
+    openDevtools: true,
+    keepProfileChanges: true,
+    chromiumProfile: "./.browser-profile/chromium",
+    firefoxProfile: "./.browser-profile/firefox",
+  },
 });
