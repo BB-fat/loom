@@ -12,7 +12,7 @@ export default function GhostText() {
 
   const caretInfo = useObservable(behaviorTracker.caretObservable);
 
-  const show = suggestion && caretInfo?.element;
+  const show = suggestion && caretInfo?.element && !caretInfo.isComposing;
 
   const syncGhostStyleFromTarget = useCallback((el: HTMLElement) => {
     const ghostStyle = ref.current?.style;
