@@ -8,9 +8,6 @@ export default defineConfig({
     name: "Loom",
     permissions: ["storage"],
   },
-  dev: {
-    reloadCommand: false,
-  },
   webExt: {
     openDevtools: true,
     keepProfileChanges: true,

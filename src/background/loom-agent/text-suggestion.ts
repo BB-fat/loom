@@ -16,6 +16,7 @@ import { llmApiConfig, llmModel } from "@/lib/storage";
 import { sendMessage } from "@/lib/message";
 import Suggestion from "@/lib/suggestion";
 import uuid from "@/lib/uuid";
+import Prompt from "./prompt";
 
 export default class TextSuggestion {
   constructor(behaviorObservable: BehaviorObservable) {
@@ -110,13 +111,7 @@ function sendSuggestion(suggestion: string, tabId: number) {
 }
 
 function buildPromptFromBehavior(behavior: Behavior): string {
-  return `## 设定
-你是一个浏览器内的智能助手，你需要根据提供的上下文，理解用户的意图，并输出用户接下来可能输出的文本。如果给出的信息不足以理解用户的意图，没有十足的把握给出准确的建议，就放弃建议，不要强行编造。始终给出**简短**且**准确**的建议。
-## 输出格式
-* 直接输出拼接在用户已有输入后面的文本。
-* 如果你没有把握理解用户的目的，直接输出“NULL”。
-## 上下文
-前文：${behavior.data?.inputValue}`;
+  return new Prompt().inputValue(behavior.data?.inputValue ?? "").generate();
 }
 
 // 兼容 OpenAI Responses API 的多种返回形态，提取文本
