@@ -36,12 +36,14 @@ export default function GhostText() {
     }
   }, []);
 
+  // Reset suggestion when caret changes
   useEffect(() => {
     if (caretInfo) {
       setSuggestion(null);
     }
   }, [caretInfo]);
 
+  // Update suggestion when suggestion client emits a new suggestion
   useEffect(() => {
     const subscription = suggestionClient.suggestionObservable
       .pipe(
@@ -59,30 +61,37 @@ export default function GhostText() {
     };
   }, []);
 
+  // Update ghost text position and style when caret changes
   useEffect(() => {
-    if (suggestion && caretInfo?.element) {
-      const el = caretInfo.element as HTMLElement;
-      if (el !== lastTargetEl.current) {
-        lastTargetEl.current = el;
-        syncGhostStyleFromTarget(el);
-      }
+    if (!suggestion || !caretInfo?.element) {
+      return;
+    }
 
-      if (caretInfo.pageRect) {
-        const { left, top } = caretInfo.pageRect;
-        if (ref.current) {
-          ref.current.style.left = `${left}px`;
-          ref.current.style.top = `${top}px`;
-        }
+    const el = caretInfo.element as HTMLElement;
+    if (el !== lastTargetEl.current) {
+      lastTargetEl.current = el;
+      syncGhostStyleFromTarget(el);
+    }
+
+    if (caretInfo.pageRect) {
+      const { left, top } = caretInfo.pageRect;
+      if (ref.current) {
+        ref.current.style.left = `${left}px`;
+        ref.current.style.top = `${top}px`;
       }
     }
   }, [suggestion, caretInfo, syncGhostStyleFromTarget]);
 
   useKeyboardListener("keydown", (e) => {
-    if (e.key === "Tab" && show && lastTargetEl.current) {
+    if (!show) {
+      return;
+    }
+    if (e.key === "Tab" && lastTargetEl.current) {
       e.preventDefault();
       insertSuggestionAtCaret(lastTargetEl.current, suggestion);
       setSuggestion(null);
     } else if (e.key === "Escape") {
+      e.preventDefault();
       setSuggestion(null);
     }
   });

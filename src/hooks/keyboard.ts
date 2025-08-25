@@ -8,16 +8,13 @@ export function useKeyboardListener(
     target?: Document | null;
   },
 ) {
-  useEffect(() => {
-    const target = options?.target || document;
-    const capture = options?.capture || false;
-
-    target.addEventListener(eventType, handler, capture);
-
-    return () => {
-      target.removeEventListener(eventType, handler, capture);
-    };
-  }, [eventType, handler, options?.target, options?.capture]);
+  useDOMEventListener(
+    eventType as keyof DocumentEventMap,
+    handler as unknown as (
+      event: DocumentEventMap[keyof DocumentEventMap],
+    ) => void,
+    options,
+  );
 }
 
 export function useDOMEventListener<K extends keyof DocumentEventMap>(
@@ -29,12 +26,16 @@ export function useDOMEventListener<K extends keyof DocumentEventMap>(
   },
 ) {
   useEffect(() => {
-    const target = options?.target || document;
-    const capture = options?.capture || false;
+    const providedTarget = options?.target;
+    const target = providedTarget === undefined ? document : providedTarget;
+    const capture = options?.capture ?? false;
+
+    if (target === null) return;
 
     target.addEventListener(eventType, handler, capture);
 
     return () => {
+      if (target === null) return;
       target.removeEventListener(eventType, handler, capture);
     };
   }, [eventType, handler, options?.target, options?.capture]);
