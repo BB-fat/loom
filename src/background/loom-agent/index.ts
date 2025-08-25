@@ -9,13 +9,16 @@ import {
   tap,
   timeout,
   catchError,
+  from,
 } from "rxjs";
 import uuid from "@/lib/uuid";
 import Suggestion from "@/lib/suggestion";
-import { renderPrompt, Template } from "@/lib/prompt";
+import { renderPrompt } from "@/lib/prompt";
 import { requestLLM$ } from "./llm";
 import type Behavior from "@/lib/behavior";
 import { CaretEvent } from "@/lib/behavior";
+import { promptTemplate } from "@/lib/storage";
+import { PromptTemplate } from "@/lib/prompt/templete";
 
 export type BehaviorObservable = Observable<ExtMessage<"dispatchBehavior">>;
 
@@ -49,17 +52,21 @@ class LoomAgent {
             return EMPTY;
           }
 
-          const prompt = this.buildPromptFromBehavior(behavior);
-          console.log("[loom] prompt", prompt);
-
-          return requestLLM$(prompt).pipe(
-            filter((text) => Boolean(text) && text !== "NULL"),
-            tap((text) => this.sendSuggestion(text, tabId)),
-            timeout(15000),
-            catchError((_err) => {
-              // ignore cancellation and missing config errors to avoid breaking main flow
-              return EMPTY;
+          return from(this.buildPromptFromBehavior(behavior)).pipe(
+            tap((prompt) => {
+              console.log("[loom] prompt", prompt);
             }),
+            switchMap((prompt) =>
+              requestLLM$(prompt).pipe(
+                filter((text) => Boolean(text) && text !== "NULL"),
+                tap((text) => this.sendSuggestion(text, tabId)),
+                timeout(15000),
+                catchError((_err) => {
+                  // ignore cancellation and missing config errors to avoid breaking main flow
+                  return EMPTY;
+                }),
+              ),
+            ),
           );
         }),
       )
@@ -76,8 +83,9 @@ class LoomAgent {
     sendMessage("dispatchSuggestion", s, tabId);
   }
 
-  private buildPromptFromBehavior(behavior: Behavior): string {
-    const template = Template.createDefault();
+  private async buildPromptFromBehavior(behavior: Behavior): Promise<string> {
+    const templateSpec = await promptTemplate.getValue();
+    const template = new PromptTemplate(templateSpec);
     const input = behavior.data?.inputValue ?? "";
     return renderPrompt(template, { input });
   }

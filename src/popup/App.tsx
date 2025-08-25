@@ -1,7 +1,13 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import useWXTStorage from "@/hooks/use-wxt-storage";
-import { LLMAPIConfig, llmApiConfig, llmModel } from "@/lib/storage";
-import { Card, Form, Input } from "antd";
+import {
+  LLMAPIConfig,
+  llmApiConfig,
+  llmModel,
+  promptTemplate,
+} from "@/lib/storage";
+import { Alert, Button, Card, Form, Input, Space, Typography } from "antd";
+import { validateTemplateContent } from "@/lib/prompt/templete";
 import isEqual from "react-fast-compare";
 import { Subject } from "rxjs";
 import { debounceTime, distinctUntilChanged } from "rxjs/operators";
@@ -13,6 +19,8 @@ function App() {
     baseUrl: "",
   } as LLMAPIConfig);
   const [storedModel, setStoredModel] = useWXTStorage(llmModel, "");
+
+  const [storedTemplate, setStoredTemplate] = useWXTStorage(promptTemplate);
 
   type FormValues = {
     baseUrl?: string;
@@ -55,42 +63,172 @@ function App() {
     return () => subscription.unsubscribe();
   }, [setStoredApiConfig, setStoredModel]);
 
+  // ===== Template Editor =====
+  type TemplateFormValues = {
+    content?: string;
+    partials?: Array<{ name?: string; content?: string }>;
+  };
+
+  const [tplForm] = Form.useForm<TemplateFormValues>();
+  const tplUserTouchedRef = useRef(false);
+  const tplSaveSubjectRef = useRef<Subject<TemplateFormValues> | null>(null);
+  if (!tplSaveSubjectRef.current) {
+    tplSaveSubjectRef.current = new Subject<TemplateFormValues>();
+  }
+  const [tplError, setTplError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (tplUserTouchedRef.current) return;
+    const entries = Object.entries(storedTemplate?.partials || {});
+    tplForm.setFieldsValue({
+      content: storedTemplate?.content ?? "",
+      partials: entries.map(([name, content]) => ({ name, content })),
+    });
+  }, [tplForm, storedTemplate]);
+
+  useEffect(() => {
+    const sub = tplSaveSubjectRef
+      .current!.pipe(
+        debounceTime(400),
+        distinctUntilChanged((a, b) => isEqual(a, b)),
+      )
+      .subscribe((values) => {
+        const content = (values.content ?? "").trim();
+        const partialsArr = values.partials ?? [];
+        const partials: Record<string, string> = {};
+        for (const item of partialsArr) {
+          const key = (item.name ?? "").trim();
+          if (!key) continue;
+          partials[key] = (item.content ?? "").toString();
+        }
+
+        const { valid, error } = validateTemplateContent(content, partials);
+        if (!valid) {
+          setTplError(error ?? "模板无效");
+          return;
+        }
+        setTplError(null);
+        setStoredTemplate({ content, partials });
+      });
+
+    return () => sub.unsubscribe();
+  }, [setStoredTemplate]);
+
   return (
-    <Card title="Loom 模型设置" style={{ maxWidth: 420, border: "none" }}>
-      <Form
-        form={form}
-        layout="vertical"
-        onValuesChange={(_, allValues) => {
-          userTouchedRef.current = true;
-          saveSubjectRef.current?.next(allValues as FormValues);
-        }}
-        autoComplete="off"
-      >
-        <Form.Item
-          label="Base URL"
-          name="baseUrl"
-          rules={[{ required: true, message: "请输入 Base URL" }]}
+    <div style={{ width: "100%" }}>
+      <Card title="Loom 模型设置" style={{ maxWidth: 420, border: "none" }}>
+        <Form
+          form={form}
+          layout="vertical"
+          onValuesChange={(_, allValues) => {
+            userTouchedRef.current = true;
+            saveSubjectRef.current?.next(allValues as FormValues);
+          }}
+          autoComplete="off"
         >
-          <Input placeholder="https://api.openai.com/v1" />
-        </Form.Item>
+          <Form.Item
+            label="Base URL"
+            name="baseUrl"
+            rules={[{ required: true, message: "请输入 Base URL" }]}
+          >
+            <Input placeholder="https://api.openai.com/v1" />
+          </Form.Item>
 
-        <Form.Item
-          label="API Key"
-          name="apiKey"
-          rules={[{ required: true, message: "请输入 API Key" }]}
-        >
-          <Input.Password placeholder="sk-..." />
-        </Form.Item>
+          <Form.Item
+            label="API Key"
+            name="apiKey"
+            rules={[{ required: true, message: "请输入 API Key" }]}
+          >
+            <Input.Password placeholder="sk-..." />
+          </Form.Item>
 
-        <Form.Item
-          label="Model"
-          name="model"
-          rules={[{ required: true, message: "请输入模型名称" }]}
+          <Form.Item
+            label="Model"
+            name="model"
+            rules={[{ required: true, message: "请输入模型名称" }]}
+          >
+            <Input placeholder="gpt-4o-mini / doubao / deepseek" />
+          </Form.Item>
+        </Form>
+      </Card>
+
+      <Card title="提示模板设置" style={{ maxWidth: 420, border: "none" }}>
+        <Space direction="vertical" style={{ width: "100%" }} size="small">
+          <Typography.Text type="secondary">
+            使用 Liquid 语法；可在下方管理自定义分部模板（partials）。
+          </Typography.Text>
+          {tplError ? (
+            <Alert type="error" showIcon message={tplError} />
+          ) : (
+            <Alert type="success" showIcon message="模板有效" />
+          )}
+        </Space>
+        <Form
+          form={tplForm}
+          layout="vertical"
+          onValuesChange={(_, allValues) => {
+            tplUserTouchedRef.current = true;
+            tplSaveSubjectRef.current?.next(allValues as TemplateFormValues);
+          }}
+          autoComplete="off"
+          style={{ marginTop: 12 }}
         >
-          <Input placeholder="gpt-4o-mini / doubao / deepseek" />
-        </Form.Item>
-      </Form>
-    </Card>
+          <Form.Item
+            label="主模板内容"
+            name="content"
+            rules={[{ required: true, message: "请输入模板内容" }]}
+          >
+            <Input.TextArea rows={8} placeholder="模板内容（Liquid）" />
+          </Form.Item>
+
+          <Form.List name="partials">
+            {(fields, { add, remove }) => (
+              <>
+                <Space align="center" style={{ marginBottom: 8 }}>
+                  <Typography.Text strong>分部模板（partials）</Typography.Text>
+                  <Button size="small" onClick={() => add()}>
+                    新增 partial
+                  </Button>
+                </Space>
+                {fields.map((field) => (
+                  <Space
+                    key={field.key}
+                    direction="vertical"
+                    style={{ width: "100%", marginBottom: 8 }}
+                  >
+                    <Space.Compact style={{ width: "100%" }}>
+                      <Form.Item
+                        name={[field.name, "name"]}
+                        rules={[{ required: true, message: "请输入名称" }]}
+                        style={{ flex: 1 }}
+                      >
+                        <Input placeholder="partial 名称，例如 principles" />
+                      </Form.Item>
+                      <Button danger onClick={() => remove(field.name)}>
+                        删除
+                      </Button>
+                    </Space.Compact>
+                    <Form.Item name={[field.name, "content"]}>
+                      <Input.TextArea rows={3} placeholder="partial 内容" />
+                    </Form.Item>
+                  </Space>
+                ))}
+              </>
+            )}
+          </Form.List>
+
+          <Space style={{ marginTop: 8 }}>
+            <Button
+              onClick={() => {
+                promptTemplate.removeValue();
+              }}
+            >
+              恢复默认模板
+            </Button>
+          </Space>
+        </Form>
+      </Card>
+    </div>
   );
 }
 

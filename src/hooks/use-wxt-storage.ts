@@ -4,8 +4,8 @@ import { type WxtStorageItem } from "#imports";
 export default function useWXTStorage<
   TValue,
   TMetadata extends Record<string, unknown> = {},
->(storage: WxtStorageItem<TValue, TMetadata>, defaultValue: TValue) {
-  const [value, setValue] = useState<TValue>(defaultValue);
+>(storage: WxtStorageItem<TValue, TMetadata>, defaultValue?: TValue) {
+  const [value, setValue] = useState<TValue | undefined>(defaultValue);
 
   useEffect(() => {
     let isMounted = true;
