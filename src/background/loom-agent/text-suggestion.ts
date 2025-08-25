@@ -12,7 +12,7 @@ import type Behavior from "@/lib/behavior";
 import { sendMessage } from "@/lib/message";
 import Suggestion from "@/lib/suggestion";
 import uuid from "@/lib/uuid";
-import Prompt from "./prompt";
+import { renderPrompt, Template } from "@/lib/prompt";
 import { requestLLM$ } from "./llm";
 import { CaretEvent } from "@/lib/behavior";
 
@@ -70,7 +70,9 @@ function sendSuggestion(suggestion: string, tabId: number) {
 }
 
 function buildPromptFromBehavior(behavior: Behavior): string {
-  return new Prompt().inputValue(behavior.data?.inputValue ?? "").generate();
+  const template = Template.createDefault();
+  const input = behavior.data?.inputValue ?? "";
+  return renderPrompt(template, { input });
 }
 
 function requestSuggestion$(behavior: Behavior) {
