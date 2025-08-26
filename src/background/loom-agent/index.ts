@@ -26,6 +26,8 @@ class LoomAgent {
   private static instance: LoomAgent;
   private behaviorObservable: BehaviorObservable;
 
+  private currentTabId: number | null = null;
+
   private constructor() {
     this.behaviorObservable =
       onMessageObservable("dispatchBehavior").pipe(share());
@@ -72,6 +74,10 @@ class LoomAgent {
         }),
       )
       .subscribe();
+
+    browser.tabs.onActivated.addListener((activeInfo) => {
+      this.currentTabId = activeInfo.tabId;
+    });
   }
 
   private sendSuggestion(suggestion: string, tabId: number) {
