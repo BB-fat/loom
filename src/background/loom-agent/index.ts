@@ -53,6 +53,7 @@ class LoomAgent {
           }
 
           return from(this.buildPromptFromBehavior(behavior)).pipe(
+            filter((prompt) => prompt !== null),
             tap((prompt) => {
               console.log("[loom] prompt", prompt);
             }),
@@ -83,11 +84,22 @@ class LoomAgent {
     sendMessage("dispatchSuggestion", s, tabId);
   }
 
-  private async buildPromptFromBehavior(behavior: Behavior): Promise<string> {
+  private async buildPromptFromBehavior(
+    behavior: Behavior,
+  ): Promise<string | null> {
     const templateSpec = await promptTemplate.getValue();
     const template = new PromptTemplate(templateSpec);
     const input = behavior.data?.inputValue ?? "";
-    return renderPrompt(template, { input });
+    const data: PromptData = {
+      input,
+    };
+
+    // 数据验证检查：如果所有字段都为空，返回 null
+    if (isPromptDataEmpty(data)) {
+      return null;
+    }
+
+    return renderPrompt<PromptData>(template, data);
   }
 
   public static getInstance(): LoomAgent {
@@ -101,3 +113,21 @@ class LoomAgent {
 const loomAgent = LoomAgent.getInstance();
 
 export default loomAgent;
+
+interface PromptData {
+  input?: string;
+}
+
+/**
+ * 检查 PromptData 中的所有字段值是否都为空
+ * 空值判断标准：null, undefined, 空字符串, 仅包含空白字符的字符串
+ */
+function isPromptDataEmpty(data: PromptData): boolean {
+  const values = Object.values(data);
+  return values.every(
+    (value) =>
+      value === null ||
+      value === undefined ||
+      (typeof value === "string" && value.trim() === ""),
+  );
+}

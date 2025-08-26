@@ -2,7 +2,7 @@ import { Liquid } from "liquidjs";
 import InMemoryFS from "./in-memory-fs";
 import { PromptTemplate } from "./templete";
 
-export default function renderPrompt<T extends Record<string, unknown>>(
+export default function renderPrompt<T extends object>(
   template: PromptTemplate,
   variables: T,
   options?: {
