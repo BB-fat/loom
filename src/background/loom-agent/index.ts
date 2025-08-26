@@ -89,15 +89,29 @@ class LoomAgent {
   ): Promise<string | null> {
     const templateSpec = await promptTemplate.getValue();
     const template = new PromptTemplate(templateSpec);
+
     const input = behavior.data?.inputValue ?? "";
+
+    const tabs = await browser.tabs.query({
+      status: "complete",
+      currentWindow: true,
+      frozen: false,
+    });
+
+    const currentTab = tabs.find((tab) => tab.active);
+
     const data: PromptData = {
       input,
+      tabs,
+      currentTab,
     };
 
     // 数据验证检查：如果所有字段都为空，返回 null
-    if (isPromptDataEmpty(data)) {
+    if (!isPromptDataAvaliable(data)) {
       return null;
     }
+
+    console.log("[loom] prompt data", data);
 
     return renderPrompt<PromptData>(template, data);
   }
@@ -116,18 +130,22 @@ export default loomAgent;
 
 interface PromptData {
   input?: string;
+
+  tabs?: Browser.tabs.Tab[];
+  currentTab?: Browser.tabs.Tab;
 }
+
+type PromptDataKey = keyof PromptData;
+
+// 至少需要一个非空字段，才需要调用 LLM
+const requiredFields: PromptDataKey[] = ["input", "currentTab"];
 
 /**
  * 检查 PromptData 中的所有字段值是否都为空
  * 空值判断标准：null, undefined, 空字符串, 仅包含空白字符的字符串
  */
-function isPromptDataEmpty(data: PromptData): boolean {
-  const values = Object.values(data);
-  return values.every(
-    (value) =>
-      value === null ||
-      value === undefined ||
-      (typeof value === "string" && value.trim() === ""),
+function isPromptDataAvaliable(data: PromptData): boolean {
+  return requiredFields.some(
+    (key) => data[key] !== null && data[key] !== undefined && data[key] !== "",
   );
 }
