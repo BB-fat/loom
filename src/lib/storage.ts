@@ -28,8 +28,12 @@ export const promptTemplate = storage.defineItem<PromptTemplateSpec>(
 *不带引号，不解释，不标注步骤
 
 # 上下文
+{% if currentTab.title %}
 页面标题：{{ currentTab.title }}
-输入框中已有的内容：{{ input }}`,
+{% endif %}
+{% if input %}
+输入框中已有的内容：{{ input }}
+{% endif %}`,
     },
   },
 );
