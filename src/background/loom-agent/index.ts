@@ -16,7 +16,7 @@ import Suggestion from "@/lib/suggestion";
 import { renderPrompt } from "@/lib/prompt";
 import { requestLLM$ } from "./llm";
 import type Behavior from "@/lib/behavior";
-import { CaretEvent } from "@/lib/behavior";
+import { CaretEvent, TextContext } from "@/lib/behavior";
 import { promptTemplate, disabledSites, loomAgentEnabled } from "@/lib/storage";
 import { PromptTemplate } from "@/lib/prompt/templete";
 
@@ -66,6 +66,9 @@ class LoomAgent {
             }),
             switchMap((prompt) => requestLLM$(prompt)),
             timeout(10000),
+            tap((text) => {
+              console.log("[loom] response", text);
+            }),
             filter((text) => Boolean(text) && text !== "NULL"),
             tap((text) => this.sendSuggestion(text, tabId)),
             catchError((_err) => {
@@ -110,7 +113,6 @@ class LoomAgent {
   }
 
   private sendSuggestion(suggestion: string, tabId: number) {
-    console.log("[loom] suggestion:", suggestion);
     const s: Suggestion = {
       id: uuid(),
       type: "text-suggestion",
@@ -125,7 +127,7 @@ class LoomAgent {
     const templateSpec = await promptTemplate.getValue();
     const template = new PromptTemplate(templateSpec);
 
-    const input = behavior.data?.inputValue ?? "";
+    const textContext = (behavior.data as CaretEvent | undefined)?.textContext;
 
     const tabs = await browser.tabs.query({
       status: "complete",
@@ -136,7 +138,7 @@ class LoomAgent {
     const currentTab = tabs.find((tab) => tab.active);
 
     const data: PromptData = {
-      input,
+      textContext,
       tabs,
       currentTab,
     };
@@ -164,9 +166,6 @@ const loomAgent = LoomAgent.getInstance();
 export default loomAgent;
 
 interface PromptData {
-  /** @deprecated 请使用 textContext 替代 */
-  input?: string;
-
   /**
    * 文本上下文
    *
@@ -175,28 +174,22 @@ interface PromptData {
    * - selectedText: 选中的文本
    * - placeholder: 元素的 placeholder 属性值
    */
-  textContext?: {
-    beforeCursor?: string;
-    afterCursor?: string;
-    selectedText?: string;
-    placeholder?: string;
-  };
+  textContext?: TextContext;
 
   tabs?: Browser.tabs.Tab[];
   currentTab?: Browser.tabs.Tab;
 }
 
-type PromptDataKey = keyof PromptData;
-
 // 至少需要一个非空字段，才需要调用 LLM
-const requiredFields: PromptDataKey[] = ["input", "currentTab"];
+// const requiredFields: PromptDataKey[] = ["textContext", "currentTab"];
 
 /**
  * 检查 PromptData 中的所有字段值是否都为空
  * 空值判断标准：null, undefined, 空字符串, 仅包含空白字符的字符串
  */
 function isPromptDataAvaliable(data: PromptData): boolean {
-  return requiredFields.some(
-    (key) => data[key] !== null && data[key] !== undefined && data[key] !== "",
-  );
+  const hasCurrentTab = Boolean(data.currentTab);
+  const ctx = data.textContext;
+  const hasContext = Boolean(ctx && (ctx.beforeCursor || ctx.selectedText));
+  return hasCurrentTab && hasContext;
 }
