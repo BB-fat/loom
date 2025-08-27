@@ -17,7 +17,7 @@ import { renderPrompt } from "@/lib/prompt";
 import { requestLLM$ } from "./llm";
 import type Behavior from "@/lib/behavior";
 import { CaretEvent } from "@/lib/behavior";
-import { promptTemplate, disabledSites } from "@/lib/storage";
+import { promptTemplate, disabledSites, loomAgentEnabled } from "@/lib/storage";
 import { PromptTemplate } from "@/lib/prompt/templete";
 
 export type BehaviorObservable = Observable<ExtMessage<"dispatchBehavior">>;
@@ -54,8 +54,10 @@ class LoomAgent {
             return EMPTY;
           }
 
-          // 先检查该站点是否被禁用，若禁用则直接跳过
-          return from(this.isCurrentSiteDisabled(tabId)).pipe(
+          // 先检查全局开关，其次检查站点禁用
+          return from(this.isGloballyEnabled()).pipe(
+            filter((enabled) => enabled),
+            switchMap(() => from(this.isCurrentSiteDisabled(tabId))),
             filter((isDisabled) => !isDisabled),
             switchMap(() => from(this.buildPromptFromBehavior(behavior))),
             filter((prompt): prompt is string => prompt !== null),
@@ -95,6 +97,15 @@ class LoomAgent {
       return disabledList?.includes(host) ?? false;
     } catch {
       return false;
+    }
+  }
+
+  private async isGloballyEnabled(): Promise<boolean> {
+    try {
+      const enabled = await loomAgentEnabled.getValue();
+      return enabled ?? true;
+    } catch {
+      return true;
     }
   }
 
@@ -153,7 +164,23 @@ const loomAgent = LoomAgent.getInstance();
 export default loomAgent;
 
 interface PromptData {
+  /** @deprecated 请使用 textContext 替代 */
   input?: string;
+
+  /**
+   * 文本上下文
+   *
+   * - beforeCursor: 光标前的文本
+   * - afterCursor: 光标后的文本
+   * - selectedText: 选中的文本
+   * - placeholder: 元素的 placeholder 属性值
+   */
+  textContext?: {
+    beforeCursor?: string;
+    afterCursor?: string;
+    selectedText?: string;
+    placeholder?: string;
+  };
 
   tabs?: Browser.tabs.Tab[];
   currentTab?: Browser.tabs.Tab;

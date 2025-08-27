@@ -43,3 +43,8 @@ export const disabledSites = storage.defineItem<string[]>(
   "local:disabledSites",
   { fallback: [] },
 );
+
+export const loomAgentEnabled = storage.defineItem<boolean>(
+  "local:loomAgentEnabled",
+  { fallback: true },
+);

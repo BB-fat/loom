@@ -6,6 +6,7 @@ import {
   llmModel,
   promptTemplate,
   disabledSites,
+  loomAgentEnabled,
 } from "@/lib/storage";
 import {
   Alert,
@@ -31,6 +32,12 @@ function App() {
   const [storedModel, setStoredModel] = useWXTStorage(llmModel, "");
 
   const [storedTemplate, setStoredTemplate] = useWXTStorage(promptTemplate);
+
+  // 全局开关
+  const [globalEnabled, setGlobalEnabled] = useWXTStorage(
+    loomAgentEnabled,
+    true as boolean,
+  );
 
   // 当前站点禁用设置
   const [disabledList, setDisabledList] = useWXTStorage(
@@ -155,6 +162,21 @@ function App() {
 
   return (
     <div style={{ width: "100%" }}>
+      <Card title="全局设置" style={{ maxWidth: 420, border: "none" }}>
+        <Space direction="vertical" style={{ width: "100%" }} size="small">
+          <Space
+            align="center"
+            style={{ width: "100%", justifyContent: "space-between" }}
+          >
+            <Typography.Text>启用建议</Typography.Text>
+            <Switch
+              checked={Boolean(globalEnabled)}
+              onChange={(checked) => setGlobalEnabled(checked)}
+            />
+          </Space>
+        </Space>
+      </Card>
+
       <Card title="当前网站设置" style={{ maxWidth: 420, border: "none" }}>
         <Space direction="vertical" style={{ width: "100%" }} size="small">
           <Typography.Text type="secondary">
