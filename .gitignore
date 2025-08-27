@@ -125,3 +125,6 @@ public
 
 # Project specific
 manifest.json
+
+# Plan
+.plan/

@@ -6,7 +6,7 @@ export default defineConfig({
   srcDir: "src",
   manifest: {
     name: "Loom",
-    permissions: ["storage"],
+    permissions: ["storage", "tabs"],
   },
   webExt: {
     openDevtools: true,

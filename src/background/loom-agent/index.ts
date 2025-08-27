@@ -17,7 +17,7 @@ import { renderPrompt } from "@/lib/prompt";
 import { requestLLM$ } from "./llm";
 import type Behavior from "@/lib/behavior";
 import { CaretEvent } from "@/lib/behavior";
-import { promptTemplate } from "@/lib/storage";
+import { promptTemplate, disabledSites } from "@/lib/storage";
 import { PromptTemplate } from "@/lib/prompt/templete";
 
 export type BehaviorObservable = Observable<ExtMessage<"dispatchBehavior">>;
@@ -54,22 +54,22 @@ class LoomAgent {
             return EMPTY;
           }
 
-          return from(this.buildPromptFromBehavior(behavior)).pipe(
-            filter((prompt) => prompt !== null),
+          // 先检查该站点是否被禁用，若禁用则直接跳过
+          return from(this.isCurrentSiteDisabled(tabId)).pipe(
+            filter((isDisabled) => !isDisabled),
+            switchMap(() => from(this.buildPromptFromBehavior(behavior))),
+            filter((prompt): prompt is string => prompt !== null),
             tap((prompt) => {
               console.log("[loom] prompt", prompt);
             }),
-            switchMap((prompt) =>
-              requestLLM$(prompt).pipe(
-                filter((text) => Boolean(text) && text !== "NULL"),
-                tap((text) => this.sendSuggestion(text, tabId)),
-                timeout(15000),
-                catchError((_err) => {
-                  // ignore cancellation and missing config errors to avoid breaking main flow
-                  return EMPTY;
-                }),
-              ),
-            ),
+            switchMap((prompt) => requestLLM$(prompt)),
+            timeout(10000),
+            filter((text) => Boolean(text) && text !== "NULL"),
+            tap((text) => this.sendSuggestion(text, tabId)),
+            catchError((_err) => {
+              // ignore cancellation and missing config errors to avoid breaking main flow
+              return EMPTY;
+            }),
           );
         }),
       )
@@ -78,6 +78,24 @@ class LoomAgent {
     browser.tabs.onActivated.addListener((activeInfo) => {
       this.currentTabId = activeInfo.tabId;
     });
+  }
+
+  private async isCurrentSiteDisabled(tabId: number): Promise<boolean> {
+    try {
+      const disabledList = await disabledSites.getValue();
+      const tab = await browser.tabs.get(tabId);
+      const url = tab.url ?? "";
+      let host = "";
+      try {
+        host = new URL(url).hostname;
+      } catch {
+        // ignore
+      }
+      if (!host) return false;
+      return disabledList?.includes(host) ?? false;
+    } catch {
+      return false;
+    }
   }
 
   private sendSuggestion(suggestion: string, tabId: number) {

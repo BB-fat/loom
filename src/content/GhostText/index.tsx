@@ -1,9 +1,11 @@
 import { useKeyboardListener } from "@/hooks/keyboard";
-import { useRef, useState, useEffect, useCallback } from "react";
+import { useRef, useState, useEffect, useCallback, useMemo } from "react";
 import behaviorTracker from "@/content/behavior-tracker";
 import suggestionClient from "@/content/suggestion-client";
 import { useObservable } from "@/hooks/observable";
 import { filter, map } from "rxjs";
+import { disabledSites } from "@/lib/storage";
+import useWXTStorage from "@/hooks/use-wxt-storage";
 
 export default function GhostText() {
   const ref = useRef<HTMLDivElement>(null);
@@ -13,6 +15,14 @@ export default function GhostText() {
   const caretInfo = useObservable(behaviorTracker.caretObservable);
 
   const show = suggestion && caretInfo?.element && !caretInfo.isComposing;
+
+  // 站点禁用状态：根据当前页面 hostname 检查是否在黑名单中
+  const [disabledList] = useWXTStorage(disabledSites, [] as string[]);
+
+  const siteDisabled = useMemo(() => {
+    const host = window.location.hostname;
+    return disabledList?.includes(host) ?? false;
+  }, [disabledList]);
 
   const syncGhostStyleFromTarget = useCallback((el: HTMLElement) => {
     const ghostStyle = ref.current?.style;
@@ -51,15 +61,18 @@ export default function GhostText() {
         filter((s) => s.type === "text-suggestion"),
         map((s) => s.data as string),
       )
-      .subscribe((suggestion) => {
-        console.log("[loom] suggestion", suggestion);
-        setSuggestion(suggestion);
+      .subscribe((text) => {
+        if (siteDisabled) {
+          return;
+        }
+        console.log("[loom] suggestion", text);
+        setSuggestion(text);
       });
 
     return () => {
       subscription.unsubscribe();
     };
-  }, []);
+  }, [siteDisabled]);
 
   // Update ghost text position and style when caret changes
   useEffect(() => {
@@ -154,7 +167,7 @@ const insertSuggestionAtCaret = (el: HTMLElement, text: string) => {
   newRange.collapse(true);
   sel.removeAllRanges();
   sel.addRange(newRange);
-  el.dispatchEvent(
+  (el as HTMLElement).dispatchEvent(
     new InputEvent("input", {
       bubbles: true,
       inputType: "insertText",

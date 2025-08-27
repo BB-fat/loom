@@ -5,8 +5,18 @@ import {
   llmApiConfig,
   llmModel,
   promptTemplate,
+  disabledSites,
 } from "@/lib/storage";
-import { Alert, Button, Card, Form, Input, Space, Typography } from "antd";
+import {
+  Alert,
+  Button,
+  Card,
+  Form,
+  Input,
+  Space,
+  Typography,
+  Switch,
+} from "antd";
 import { validateTemplateContent } from "@/lib/prompt/templete";
 import isEqual from "react-fast-compare";
 import { Subject } from "rxjs";
@@ -21,6 +31,31 @@ function App() {
   const [storedModel, setStoredModel] = useWXTStorage(llmModel, "");
 
   const [storedTemplate, setStoredTemplate] = useWXTStorage(promptTemplate);
+
+  // 当前站点禁用设置
+  const [disabledList, setDisabledList] = useWXTStorage(
+    disabledSites,
+    [] as string[],
+  );
+  const [currentHost, setCurrentHost] = useState<string>("");
+
+  useEffect(() => {
+    // 读取当前活动标签页 hostname
+    (async () => {
+      try {
+        const tabs = await browser.tabs.query({
+          active: true,
+          currentWindow: true,
+        });
+        const tab = tabs?.[0];
+        const url = tab?.url ?? "";
+        const host = new URL(url).hostname;
+        setCurrentHost(host || "");
+      } catch {
+        setCurrentHost("");
+      }
+    })();
+  }, []);
 
   type FormValues = {
     baseUrl?: string;
@@ -114,8 +149,48 @@ function App() {
     return () => sub.unsubscribe();
   }, [setStoredTemplate]);
 
+  const disabledForCurrent = currentHost
+    ? (disabledList?.includes(currentHost) ?? false)
+    : false;
+
   return (
     <div style={{ width: "100%" }}>
+      <Card title="当前网站设置" style={{ maxWidth: 420, border: "none" }}>
+        <Space direction="vertical" style={{ width: "100%" }} size="small">
+          <Typography.Text type="secondary">
+            {currentHost
+              ? `当前站点：${currentHost}`
+              : "无法获取当前站点（系统页面或无效 URL）"}
+          </Typography.Text>
+          <Space
+            align="center"
+            style={{ width: "100%", justifyContent: "space-between" }}
+          >
+            <Typography.Text>在此网站禁用建议</Typography.Text>
+            <Switch
+              checked={disabledForCurrent}
+              disabled={!currentHost}
+              onChange={(checked) => {
+                if (currentHost) {
+                  const currentList = disabledList || [];
+                  if (checked) {
+                    // 添加到黑名单
+                    if (!currentList.includes(currentHost)) {
+                      setDisabledList([...currentList, currentHost]);
+                    }
+                  } else {
+                    // 从黑名单移除
+                    setDisabledList(
+                      currentList.filter((host) => host !== currentHost),
+                    );
+                  }
+                }
+              }}
+            />
+          </Space>
+        </Space>
+      </Card>
+
       <Card title="Loom 模型设置" style={{ maxWidth: 420, border: "none" }}>
         <Form
           form={form}

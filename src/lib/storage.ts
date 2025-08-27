@@ -37,3 +37,9 @@ export const promptTemplate = storage.defineItem<PromptTemplateSpec>(
     },
   },
 );
+
+// 新增：禁用建议的站点黑名单，存储 hostname 列表
+export const disabledSites = storage.defineItem<string[]>(
+  "local:disabledSites",
+  { fallback: [] },
+);
