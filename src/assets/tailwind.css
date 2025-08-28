@@ -3,23 +3,36 @@
 @layer utilities {
   @keyframes gradient-scroll {
     0% {
-      background-position: 0% 50%;
+      background-position: 0% 45%;
+    }
+    25% {
+      background-position: 50% 65%;
     }
     50% {
       background-position: 100% 50%;
     }
+    75% {
+      background-position: 50% 35%;
+    }
     100% {
-      background-position: 0% 50%;
+      background-position: 0% 45%;
     }
   }
 
   .animate-gradient-scroll {
-    animation: gradient-scroll 6s ease-in-out infinite;
+    animation: gradient-scroll 5.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
 
   .bg-ghost-gradient {
-    background: linear-gradient(140deg, #f8fafc, #eff6ff, #f0f9ff, #eff6ff, #f8fafc);
-    background-size: 400% 400%;
+    background: linear-gradient(140deg, #f8fafc, #e2e8f0, #dbeafe, #e0e7ff, #f8fafc);
+    background-size: 600% 600%;
+    will-change: background-position;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-gradient-scroll {
+      animation: none;
+    }
   }
 }
 
