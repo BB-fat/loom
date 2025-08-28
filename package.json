@@ -17,6 +17,7 @@
     "preinstall": "npx only-allow pnpm"
   },
   "dependencies": {
+    "@ant-design/v5-patch-for-react-19": "^1.0.3",
     "@webext-core/messaging": "^2.3.0",
     "antd": "^5.27.1",
     "liquidjs": "^10.21.1",
