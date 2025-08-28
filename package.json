@@ -18,14 +18,17 @@
   },
   "dependencies": {
     "@ant-design/v5-patch-for-react-19": "^1.0.3",
+    "@tailwindcss/vite": "^4.1.12",
     "@webext-core/messaging": "^2.3.0",
     "antd": "^5.27.1",
+    "clsx": "^2.1.1",
     "liquidjs": "^10.21.1",
     "openai": "^5.15.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-fast-compare": "^3.2.2",
     "rxjs": "^7.8.2",
+    "tailwindcss": "^4.1.12",
     "uuid": "^11.1.0"
   },
   "devDependencies": {
