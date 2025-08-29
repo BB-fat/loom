@@ -58,7 +58,7 @@ export default function GhostTextBubble({
           "suggestion-bubble bg-ghost-gradient animate-gradient-scroll",
           show ? "block" : "hidden",
           // positioning & layout
-          "absolute z-[2147483647] max-w-[360px] px-[10px] py-2",
+          "absolute z-[2147483647] max-w-[360px] px-[10px] py-[6px]",
           // text & behavior
           "leading-[1.4] pointer-events-none whitespace-pre-wrap break-words",
           // dynamic translate offset
