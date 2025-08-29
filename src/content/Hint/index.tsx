@@ -7,10 +7,10 @@ import { filter, map } from "rxjs";
 import { disabledSites } from "@/lib/storage";
 import useWXTStorage from "@/hooks/use-wxt-storage";
 import { isAtEnd, insertSuggestionAtCaret } from "./utils";
-import GhostTextInline from "./GhostTextInline";
-import GhostTextBubble from "./GhostTextBubble";
+import GhostTextInline from "./GhostText";
+import GhostTextBubble from "./TextBubble";
 
-export default function GhostText() {
+export default function Hint() {
   const lastTargetEl = useRef<HTMLElement | null>(null);
   const [suggestion, setSuggestion] = useState<string | null>(null);
 
