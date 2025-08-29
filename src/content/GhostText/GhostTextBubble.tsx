@@ -36,11 +36,12 @@ export default function GhostTextBubble({
       const availableTop = top - window.scrollY;
       // 若上方空间不足，切到底部
       const shouldBeBelow = availableTop < 16 + verticalOffset;
+      const caretHeight = caretInfo.lineHeight ?? 16;
       // 动态设置位移变量，配合 Tailwind 的 translate-y-[var(--bubble-translate-y)]
       bubbleRef.current.style.setProperty(
         "--bubble-translate-y",
         shouldBeBelow
-          ? `${verticalOffset}px`
+          ? `${caretHeight}px`
           : `calc(-100% - ${verticalOffset}px)`,
       );
       setBubbleBelow(shouldBeBelow);
