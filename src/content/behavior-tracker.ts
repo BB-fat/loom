@@ -81,7 +81,47 @@ class BehaviorTracker {
         undefined,
     );
 
-    return { selectedText, placeholder };
+    let beforeCursor: string | undefined;
+    let afterCursor: string | undefined;
+
+    try {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0) {
+        const baseRange = sel.getRangeAt(0);
+        // 选区未折叠时，用 range 的结束位置作为插入点（与输入类一致）
+        const isCollapsed = sel.isCollapsed;
+        const container = isCollapsed
+          ? sel.focusNode || baseRange.endContainer
+          : baseRange.endContainer;
+        const offset = isCollapsed ? sel.focusOffset : baseRange.endOffset;
+
+        if (container && el.contains(container)) {
+          // 计算光标前文本
+          const beforeRange = document.createRange();
+          beforeRange.selectNodeContents(el);
+          try {
+            beforeRange.setEnd(container, offset);
+            beforeCursor = clamp(beforeRange.toString());
+          } catch {
+            // ignore
+          }
+
+          // 计算光标后文本
+          const afterRange = document.createRange();
+          afterRange.selectNodeContents(el);
+          try {
+            afterRange.setStart(container, offset);
+            afterCursor = clamp(afterRange.toString());
+          } catch {
+            // ignore
+          }
+        }
+      }
+    } catch {
+      // 读取 selection/range 失败时忽略，返回已有字段
+    }
+
+    return { beforeCursor, afterCursor, selectedText, placeholder };
   }
 
   private sendBehavior(behavior: Behavior) {
