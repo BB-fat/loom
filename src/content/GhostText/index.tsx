@@ -73,19 +73,27 @@ export default function GhostText() {
     setSuggestion(null);
   };
 
-  useKeyboardListener("keydown", (e) => {
-    if (!show) {
-      return;
-    }
-    if (e.key === "Tab" && lastTargetEl.current && suggestion) {
-      e.preventDefault();
-      insertSuggestionAtCaret(lastTargetEl.current, suggestion);
-      setSuggestion(null);
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      setSuggestion(null);
-    }
-  });
+  useKeyboardListener(
+    "keydown",
+    (e) => {
+      if (!show) {
+        return;
+      }
+      if (e.key === "Tab" && lastTargetEl.current && suggestion) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        insertSuggestionAtCaret(lastTargetEl.current, suggestion);
+        setSuggestion(null);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setSuggestion(null);
+      }
+    },
+    {
+      capture: true,
+    },
+  );
 
   return (
     <>
