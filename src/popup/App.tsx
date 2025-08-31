@@ -188,14 +188,14 @@ function App() {
             align="center"
             style={{ width: "100%", justifyContent: "space-between" }}
           >
-            <Typography.Text>在此网站禁用建议</Typography.Text>
+            <Typography.Text>在此网站启用建议</Typography.Text>
             <Switch
-              checked={disabledForCurrent}
+              checked={!disabledForCurrent}
               disabled={!currentHost}
               onChange={(checked) => {
                 if (currentHost) {
                   const currentList = disabledList || [];
-                  if (checked) {
+                  if (!checked) {
                     // 添加到黑名单
                     if (!currentList.includes(currentHost)) {
                       setDisabledList([...currentList, currentHost]);
