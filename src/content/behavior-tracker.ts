@@ -52,15 +52,25 @@ class BehaviorTracker {
       const value = el.value ?? "";
       const start = el.selectionStart ?? 0;
       const end = el.selectionEnd ?? start;
-      const dir = el.selectionDirection ?? "none";
-      const caret = dir === "backward" ? start : end;
+      const hasSelection = start !== end;
 
-      const beforeCursor = clamp(value.slice(0, caret));
-      const afterCursor = clamp(value.slice(caret));
+      let beforeCursor: string | undefined;
+      let afterCursor: string | undefined;
+
+      if (hasSelection) {
+        // 有选中文本时，避免重叠
+        beforeCursor = clamp(value.slice(0, start));
+        afterCursor = clamp(value.slice(end));
+      } else {
+        // 无选中文本时，使用光标位置
+        const dir = el.selectionDirection ?? "none";
+        const caret = dir === "backward" ? start : end;
+        beforeCursor = clamp(value.slice(0, caret));
+        afterCursor = clamp(value.slice(caret));
+      }
+
       const selectedText = clamp(
-        start != null && end != null && start !== end
-          ? value.slice(start, end)
-          : undefined,
+        hasSelection ? value.slice(start, end) : undefined,
       );
       const placeholder = clamp(el.placeholder);
 
@@ -82,32 +92,57 @@ class BehaviorTracker {
       const sel = window.getSelection();
       if (sel && sel.rangeCount > 0) {
         const baseRange = sel.getRangeAt(0);
-        // 选区未折叠时，用 range 的结束位置作为插入点（与输入类一致）
         const isCollapsed = sel.isCollapsed;
-        const container = isCollapsed
-          ? sel.focusNode || baseRange.endContainer
-          : baseRange.endContainer;
-        const offset = isCollapsed ? sel.focusOffset : baseRange.endOffset;
 
-        if (container && el.contains(container)) {
-          // 计算光标前文本
-          const beforeRange = document.createRange();
-          beforeRange.selectNodeContents(el);
-          try {
-            beforeRange.setEnd(container, offset);
-            beforeCursor = clamp(beforeRange.toString());
-          } catch {
-            // ignore
-          }
+        if (el.contains(baseRange.commonAncestorContainer)) {
+          if (isCollapsed) {
+            // 无选中文本时，使用光标位置
+            const container = sel.focusNode || baseRange.endContainer;
+            const offset = sel.focusOffset;
 
-          // 计算光标后文本
-          const afterRange = document.createRange();
-          afterRange.selectNodeContents(el);
-          try {
-            afterRange.setStart(container, offset);
-            afterCursor = clamp(afterRange.toString());
-          } catch {
-            // ignore
+            // 计算光标前文本
+            const beforeRange = document.createRange();
+            beforeRange.selectNodeContents(el);
+            try {
+              beforeRange.setEnd(container, offset);
+              beforeCursor = clamp(beforeRange.toString());
+            } catch {
+              // ignore
+            }
+
+            // 计算光标后文本
+            const afterRange = document.createRange();
+            afterRange.selectNodeContents(el);
+            try {
+              afterRange.setStart(container, offset);
+              afterCursor = clamp(afterRange.toString());
+            } catch {
+              // ignore
+            }
+          } else {
+            // 有选中文本时，避免重叠
+            // 计算选区开始前的文本
+            const beforeRange = document.createRange();
+            beforeRange.selectNodeContents(el);
+            try {
+              beforeRange.setEnd(
+                baseRange.startContainer,
+                baseRange.startOffset,
+              );
+              beforeCursor = clamp(beforeRange.toString());
+            } catch {
+              // ignore
+            }
+
+            // 计算选区结束后的文本
+            const afterRange = document.createRange();
+            afterRange.selectNodeContents(el);
+            try {
+              afterRange.setStart(baseRange.endContainer, baseRange.endOffset);
+              afterCursor = clamp(afterRange.toString());
+            } catch {
+              // ignore
+            }
           }
         }
       }
