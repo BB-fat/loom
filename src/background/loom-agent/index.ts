@@ -16,7 +16,7 @@ import Suggestion from "@/lib/suggestion";
 import { renderPrompt } from "@/lib/prompt";
 import { requestLLM$ } from "./llm";
 import type Behavior from "@/lib/behavior";
-import { CaretEvent, TextContext } from "@/lib/behavior";
+import { TextEvent, TextContext } from "@/lib/behavior";
 import { promptTemplate, disabledSites, loomAgentEnabled } from "@/lib/storage";
 import { PromptTemplate } from "@/lib/prompt/templete";
 
@@ -35,12 +35,9 @@ class LoomAgent {
     this.behaviorObservable
       .pipe(
         filter((message) => {
-          if (message.data.type === "caret-event") {
-            const data = message.data.data as CaretEvent;
+          if (message.data.type === "text-event") {
+            const data = message.data.data as TextEvent;
             if (!data) return false;
-            if (data.isComposing) return false;
-            return true;
-          } else if (message.data.type === "caret-lost") {
             return true;
           }
           return false;
@@ -50,7 +47,7 @@ class LoomAgent {
           console.log("[loom] message", message);
           const behavior = message.data;
           const tabId = message.sender.tab?.id ?? 0;
-          if (behavior.type === "caret-lost" || !tabId) {
+          if (behavior.type === "text-event" || !tabId) {
             return EMPTY;
           }
 
@@ -127,7 +124,7 @@ class LoomAgent {
     const templateSpec = await promptTemplate.getValue();
     const template = new PromptTemplate(templateSpec);
 
-    const textContext = (behavior.data as CaretEvent | undefined)?.textContext;
+    const textContext = (behavior.data as TextEvent | undefined)?.textContext;
 
     const tabs = await browser.tabs.query({
       status: "complete",

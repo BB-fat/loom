@@ -1,16 +1,18 @@
-import { CaretInfo } from "./caret";
+export type BehaviorType = "text-event";
 
-export default interface Behavior {
+export type BehaviorTypeMap = {
+  "text-event": TextEvent;
+};
+
+export default interface Behavior<T extends BehaviorType = BehaviorType> {
   id: string;
-  type: BehaviorType;
-  data?: BehaviorData;
+  type: T;
+  data?: BehaviorTypeMap[T];
 }
 
-export type BehaviorType = "caret-event" | "caret-lost";
+export type BehaviorData = TextEvent;
 
-export type BehaviorData = CaretEvent;
-
-export interface CaretEvent extends CaretInfo {
+export interface TextEvent {
   textContext?: TextContext;
 }
 

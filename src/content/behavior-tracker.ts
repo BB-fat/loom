@@ -17,17 +17,10 @@ class BehaviorTracker {
         const textContext = this.buildTextContext(info);
         const behavior: Behavior = {
           id,
-          type: "caret-event",
+          type: "text-event",
           data: {
-            ...info,
             textContext,
           },
-        };
-        this.sendBehavior(behavior);
-      } else {
-        const behavior: Behavior = {
-          id,
-          type: "caret-lost",
         };
         this.sendBehavior(behavior);
       }
