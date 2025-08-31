@@ -118,6 +118,52 @@ class LoomAgent {
     sendMessage("dispatchSuggestion", s, tabId);
   }
 
+  /**
+   * 限制文本上下文的长度
+   * @param textContext 原始文本上下文
+   * @returns 处理后的文本上下文
+   */
+  private limitTextContextLength(
+    textContext?: TextContext,
+  ): TextContext | undefined {
+    if (!textContext) return textContext;
+
+    const MAX_LENGTH = 200;
+
+    return {
+      beforeCursor: textContext.beforeCursor
+        ? this.truncateTextBefore(textContext.beforeCursor, MAX_LENGTH)
+        : textContext.beforeCursor,
+      afterCursor: textContext.afterCursor
+        ? this.truncateTextAfter(textContext.afterCursor, MAX_LENGTH)
+        : textContext.afterCursor,
+      selectedText: textContext.selectedText,
+      placeholder: textContext.placeholder,
+    };
+  }
+
+  /**
+   * 截断文本到指定长度（保留最后 maxLength 个字符，适用于 beforeCursor）
+   * @param text 原始文本
+   * @param maxLength 最大长度
+   * @returns 截断后的文本
+   */
+  private truncateTextBefore(text: string, maxLength: number): string {
+    if (text.length <= maxLength) return text;
+    return text.slice(-maxLength);
+  }
+
+  /**
+   * 截断文本到指定长度（保留最前面 maxLength 个字符，适用于 afterCursor）
+   * @param text 原始文本
+   * @param maxLength 最大长度
+   * @returns 截断后的文本
+   */
+  private truncateTextAfter(text: string, maxLength: number): string {
+    if (text.length <= maxLength) return text;
+    return text.slice(0, maxLength);
+  }
+
   private async buildPromptFromBehavior(
     behavior: Behavior,
   ): Promise<string | null> {
@@ -126,8 +172,10 @@ class LoomAgent {
 
     const textContext = (behavior.data as TextEvent | undefined)?.textContext;
 
+    // 限制文本上下文长度
+    const processedTextContext = this.limitTextContextLength(textContext);
+
     const tabs = await browser.tabs.query({
-      status: "complete",
       currentWindow: true,
       frozen: false,
     });
@@ -135,7 +183,7 @@ class LoomAgent {
     const currentTab = tabs.find((tab) => tab.active);
 
     const data: PromptData = {
-      textContext,
+      textContext: processedTextContext,
       tabs,
       currentTab,
     };

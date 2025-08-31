@@ -285,6 +285,7 @@ function App() {
                     tplSaveSubjectRef.current?.next(
                       defaultValue as TemplateFormValues,
                     );
+                    promptTemplate.removeValue();
                   }}
                 >
                   恢复默认模板
