@@ -88,6 +88,23 @@ class BehaviorTracker {
     let beforeCursor: string | undefined;
     let afterCursor: string | undefined;
 
+    const getTextFromRange = (range: Range): string => {
+      const container = document.createElement("div");
+      // Temporarily add to the DOM to allow `innerText` to be computed correctly.
+      container.style.position = "absolute";
+      container.style.left = "-9999px";
+      container.style.whiteSpace = "pre-wrap";
+
+      container.appendChild(range.cloneContents());
+      document.body.appendChild(container);
+
+      // `innerText` correctly handles line breaks from block elements (e.g., `<div>`).
+      const text = container.innerText;
+
+      document.body.removeChild(container);
+      return text;
+    };
+
     try {
       const sel = window.getSelection();
       if (sel && sel.rangeCount > 0) {
@@ -105,7 +122,7 @@ class BehaviorTracker {
             beforeRange.selectNodeContents(el);
             try {
               beforeRange.setEnd(container, offset);
-              beforeCursor = clamp(beforeRange.toString());
+              beforeCursor = clamp(getTextFromRange(beforeRange));
             } catch {
               // ignore
             }
@@ -115,7 +132,7 @@ class BehaviorTracker {
             afterRange.selectNodeContents(el);
             try {
               afterRange.setStart(container, offset);
-              afterCursor = clamp(afterRange.toString());
+              afterCursor = clamp(getTextFromRange(afterRange));
             } catch {
               // ignore
             }
@@ -129,7 +146,7 @@ class BehaviorTracker {
                 baseRange.startContainer,
                 baseRange.startOffset,
               );
-              beforeCursor = clamp(beforeRange.toString());
+              beforeCursor = clamp(getTextFromRange(beforeRange));
             } catch {
               // ignore
             }
@@ -139,7 +156,7 @@ class BehaviorTracker {
             afterRange.selectNodeContents(el);
             try {
               afterRange.setStart(baseRange.endContainer, baseRange.endOffset);
-              afterCursor = clamp(afterRange.toString());
+              afterCursor = clamp(getTextFromRange(afterRange));
             } catch {
               // ignore
             }
