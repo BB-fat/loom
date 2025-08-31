@@ -14,6 +14,7 @@ export type BehaviorData = TextEvent;
 
 export interface TextEvent {
   textContext?: TextContext;
+  isComposing?: boolean;
 }
 
 export interface TextContext {

@@ -45,9 +45,18 @@ class LoomAgent {
         debounceTime(500),
         switchMap((message) => {
           console.log("[loom] message", message);
-          const behavior = message.data;
+
+          if (message.data.type !== "text-event") {
+            return EMPTY;
+          }
+
+          const behavior: Behavior<"text-event"> = message.data;
+          if (behavior.data?.isComposing) {
+            return EMPTY;
+          }
+
           const tabId = message.sender.tab?.id ?? 0;
-          if (behavior.type !== "text-event" || !tabId) {
+          if (!tabId) {
             return EMPTY;
           }
 

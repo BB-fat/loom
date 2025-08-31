@@ -20,6 +20,7 @@ class BehaviorTracker {
           type: "text-event",
           data: {
             textContext,
+            isComposing: info.isComposing,
           },
         };
         this.sendBehavior(behavior);
