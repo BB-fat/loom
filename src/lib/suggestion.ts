@@ -1,11 +1,11 @@
-export default interface Suggestion {
-  id: string;
-  type: SuggestionType;
-  data?: SuggestionData;
+export interface SuggestionTypeMap {
+  "text-suggestion": string;
 }
 
-export type SuggestionType = "text-suggestion";
+export type SuggestionType = keyof SuggestionTypeMap;
 
-export type SuggestionData = TextSuggestion;
-
-export type TextSuggestion = string;
+export default interface Suggestion<T extends SuggestionType = SuggestionType> {
+  id: string;
+  type: T;
+  data: SuggestionTypeMap[T];
+}

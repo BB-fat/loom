@@ -1,8 +1,8 @@
-export type BehaviorType = "text-event";
-
 export type BehaviorTypeMap = {
   "text-event": TextEvent;
 };
+
+export type BehaviorType = keyof BehaviorTypeMap;
 
 export default interface Behavior<T extends BehaviorType = BehaviorType> {
   id: string;

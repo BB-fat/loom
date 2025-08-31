@@ -1,7 +1,6 @@
 import { useKeyboardListener } from "@/hooks/keyboard";
 import { useRef, useState, useEffect, useMemo } from "react";
 import behaviorTracker from "@/content/behavior-tracker";
-import suggestionClient from "@/content/suggestion-client";
 import { useObservable } from "@/hooks/observable";
 import { filter, map } from "rxjs";
 import { disabledSites } from "@/lib/storage";
@@ -9,6 +8,7 @@ import useWXTStorage from "@/hooks/use-wxt-storage";
 import { isAtEnd, insertSuggestionAtCaret } from "./utils";
 import GhostTextInline from "./GhostText";
 import GhostTextBubble from "./TextBubble";
+import { onMessageObservable } from "@/lib/message";
 
 export default function Hint() {
   const lastTargetEl = useRef<HTMLElement | null>(null);
@@ -35,11 +35,11 @@ export default function Hint() {
 
   // Update suggestion when suggestion client emits a new suggestion
   useEffect(() => {
-    const subscription = suggestionClient.suggestionObservable
+    const subscription = onMessageObservable("dispatchSuggestion")
       .pipe(
         map((s) => s.data),
         filter((s) => s.type === "text-suggestion"),
-        map((s) => s.data as string),
+        map((s) => s.data),
       )
       .subscribe((text) => {
         if (siteDisabled) {

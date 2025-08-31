@@ -36,7 +36,7 @@ class LoomAgent {
       .pipe(
         filter((message) => {
           if (message.data.type === "text-event") {
-            const data = message.data.data as TextEvent;
+            const data = message.data.data;
             if (!data) return false;
             return true;
           }
@@ -47,7 +47,7 @@ class LoomAgent {
           console.log("[loom] message", message);
           const behavior = message.data;
           const tabId = message.sender.tab?.id ?? 0;
-          if (behavior.type === "text-event" || !tabId) {
+          if (behavior.type !== "text-event" || !tabId) {
             return EMPTY;
           }
 
@@ -110,7 +110,7 @@ class LoomAgent {
   }
 
   private sendSuggestion(suggestion: string, tabId: number) {
-    const s: Suggestion = {
+    const s: Suggestion<"text-suggestion"> = {
       id: uuid(),
       type: "text-suggestion",
       data: suggestion,
