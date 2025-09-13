@@ -17,14 +17,18 @@ import {
   Space,
   Typography,
   Switch,
+  Popconfirm,
 } from "antd";
 import { validateTemplateContent } from "@/lib/prompt/templete";
 import isEqual from "react-fast-compare";
 import { Subject } from "rxjs";
 import { debounceTime, distinctUntilChanged } from "rxjs/operators";
 import "./App.css";
+import supabase from "@/lib/supabase";
+import { useSession } from "@/hooks/auth";
 
 function App() {
+  const session = useSession();
   const [storedApiConfig, setStoredApiConfig] = useWXTStorage(llmApiConfig, {
     apiKey: "",
     baseUrl: "",
@@ -162,6 +166,45 @@ function App() {
 
   return (
     <div style={{ width: "100%" }}>
+      <Card title="账户" style={{ maxWidth: 420, border: "none" }}>
+        <Space direction="vertical" style={{ width: "100%" }} size="small">
+          <Space
+            align="center"
+            style={{ width: "100%", justifyContent: "space-between" }}
+          >
+            <Typography.Text type="secondary">
+              {session?.user?.email || "未登录"}
+            </Typography.Text>
+            {session ? (
+              <Popconfirm
+                title="确认退出登录？"
+                okText="确定"
+                cancelText="取消"
+                onConfirm={async () => {
+                  try {
+                    await supabase.auth.signOut();
+                  } catch (error) {
+                    console.error("Sign out failed", error);
+                  }
+                }}
+              >
+                <Button danger>退出登录</Button>
+              </Popconfirm>
+            ) : (
+              <Button
+                type="primary"
+                onClick={async () => {
+                  const url = browser.runtime.getURL("/welcome.html");
+                  await browser.tabs.create({ url });
+                }}
+              >
+                打开欢迎页
+              </Button>
+            )}
+          </Space>
+        </Space>
+      </Card>
+
       <Card title="全局设置" style={{ maxWidth: 420, border: "none" }}>
         <Space direction="vertical" style={{ width: "100%" }} size="small">
           <Space
