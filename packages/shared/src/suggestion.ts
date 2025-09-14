@@ -4,7 +4,7 @@ export interface SuggestionTypeMap {
 
 export type SuggestionType = keyof SuggestionTypeMap;
 
-export default interface Suggestion<T extends SuggestionType = SuggestionType> {
+export interface Suggestion<T extends SuggestionType = SuggestionType> {
   id: string;
   type: T;
   data: SuggestionTypeMap[T];

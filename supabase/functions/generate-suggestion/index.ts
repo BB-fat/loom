@@ -1,8 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-
-// 导入 shared 包中的类型和接口
-import type { BrowserContext } from "@loom/shared/browser-context.ts";
-import type { Suggestion } from "@loom/shared/suggestion.ts";
+import type { BrowserContext, Suggestion } from "@loom/shared";
 
 console.log("Hello from Functions!");
 
@@ -11,9 +8,11 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const { browserContext }: { browserContext: BrowserContext } = body;
 
-    // 使用 shared 包中的类型
-    const suggestion: Suggestion = {
+    // 使用 shared 包中的类型 - 指定具体的 Suggestion 类型
+    const suggestion: Suggestion<"text-suggestion"> = {
       id: crypto.randomUUID(),
+      type: "text-suggestion",
+      data: "Generated suggestion text", // 根据类型映射，这里应该是 string
     };
 
     // 处理浏览器上下文信息

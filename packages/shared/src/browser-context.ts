@@ -1,5 +1,3 @@
-export type { Browser } from "@wxt-dev/browser";
-
 export interface BrowserContext {
   id: string;
   cursorInfo?: CursorInfo;
