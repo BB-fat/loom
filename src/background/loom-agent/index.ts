@@ -10,15 +10,17 @@ import {
   timeout,
   catchError,
   from,
+  map,
 } from "rxjs";
 import uuid from "@/lib/uuid";
 import Suggestion from "@/lib/suggestion";
 import { renderPrompt } from "@/lib/prompt";
-import { requestLLM$ } from "./llm";
 import type Behavior from "@/lib/behavior";
 import { TextEvent, TextContext } from "@/lib/behavior";
 import { promptTemplate, disabledSites, loomAgentEnabled } from "@/lib/storage";
 import { PromptTemplate } from "@/lib/prompt/templete";
+import supabase from "@/lib/supabase";
+import type { BrowserContext } from "@loom/shared";
 
 export type BehaviorObservable = Observable<ExtMessage<"dispatchBehavior">>;
 
@@ -65,18 +67,31 @@ class LoomAgent {
             filter((enabled) => enabled),
             switchMap(() => from(this.isCurrentSiteDisabled(tabId))),
             filter((isDisabled) => !isDisabled),
-            switchMap(() => from(this.buildPromptFromBehavior(behavior))),
-            filter((prompt): prompt is string => prompt !== null),
-            tap((prompt) => {
-              console.log("[loom] prompt", prompt);
+            switchMap(() =>
+              from(browser.tabs.query({ currentWindow: true, frozen: false })),
+            ),
+            map((tabs) => {
+              const browserContext: BrowserContext = {
+                id: uuid(),
+                cursorInfo: {
+                  ...behavior.data?.textContext,
+                  isComposing: behavior.data?.isComposing,
+                },
+                tabInfo: {
+                  currentTab: tabs.find((tab) => tab.active)!,
+                  tabs,
+                },
+              };
+              return browserContext;
             }),
-            switchMap((prompt) => requestLLM$(prompt)),
+            switchMap((context) => this.generateSuggestions(context)),
             timeout(10000),
-            tap((text) => {
-              console.log("[loom] response", text);
+            tap((suggestions) => {
+              console.log("[loom] suggestions", suggestions);
             }),
-            filter((text) => Boolean(text) && text !== "NULL"),
-            tap((text) => this.sendSuggestion(text, tabId)),
+            filter((suggestions) => suggestions.length > 0),
+            map((suggestions) => suggestions[0]),
+            tap((suggestion) => this.sendSuggestion(suggestion, tabId)),
             catchError((_err) => {
               // ignore cancellation and missing config errors to avoid breaking main flow
               return EMPTY;
@@ -89,6 +104,21 @@ class LoomAgent {
     browser.tabs.onActivated.addListener((activeInfo) => {
       this.currentTabId = activeInfo.tabId;
     });
+  }
+
+  private generateSuggestions(
+    context: BrowserContext,
+  ): Observable<Suggestion[]> {
+    return from(
+      supabase.functions.invoke<{ suggestions: Suggestion[] }>(
+        "generate-suggestion",
+        {
+          body: {
+            browserContext: context,
+          },
+        },
+      ),
+    ).pipe(map((response) => response.data?.suggestions ?? []));
   }
 
   private async isCurrentSiteDisabled(tabId: number): Promise<boolean> {

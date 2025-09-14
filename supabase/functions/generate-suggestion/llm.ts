@@ -1,6 +1,8 @@
-import { defer, from, finalize } from "rxjs";
-import OpenAI from "openai";
-import { llmApiConfig, llmModel } from "@/lib/storage";
+import { defer, from, finalize } from "npm:rxjs";
+import OpenAI from "npm:openai";
+
+const MODEL_NAME = "moonshotai/Kimi-K2-Instruct";
+const API_SECRET = Deno.env.get("SILICONFLOW_API_SECRET");
 
 // 提取兼容多种 OpenAI 返回结构的文本内容
 function getResponseText(response: unknown): string {
@@ -57,25 +59,20 @@ export function requestLLM$(prompt: string) {
     const controller = new AbortController();
 
     const promise = (async () => {
-      const [config, model] = await Promise.all([
-        llmApiConfig.getValue(),
-        llmModel.getValue(),
-      ]);
-
-      if (!config?.apiKey || !config?.baseUrl || !model) {
-        console.error("LLM config or model missing");
-        throw new Error("LLM config or model missing");
+      if (!API_SECRET) {
+        console.error("API_SECRET is missing");
+        throw new Error("API_SECRET is missing");
       }
 
       const client = new OpenAI({
-        apiKey: config.apiKey,
-        baseURL: config.baseUrl,
+        apiKey: API_SECRET,
+        baseURL: "https://api.siliconflow.cn/v1",
         dangerouslyAllowBrowser: true,
       });
 
       const response = await client.chat.completions.create(
         {
-          model,
+          model: MODEL_NAME,
           messages: [
             {
               role: "user",
