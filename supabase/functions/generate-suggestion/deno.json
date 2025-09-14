@@ -1,5 +1,5 @@
 {
   "imports": {
-    "@loom/shared": "../../../packages/shared/src/index.ts"
+    "@loom/shared/": "../../../packages/shared/src/"
   }
 }
