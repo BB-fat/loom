@@ -17,6 +17,7 @@
     "preinstall": "npx only-allow pnpm"
   },
   "dependencies": {
+    "@loom/shared": "workspace:*",
     "@ant-design/v5-patch-for-react-19": "^1.0.3",
     "@supabase/supabase-js": "^2.57.4",
     "@tailwindcss/vite": "^4.1.12",
