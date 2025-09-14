@@ -3,13 +3,15 @@
   "specifiers": {
     "jsr:@supabase/functions-js@*": "2.4.6",
     "npm:handlebars@*": "4.7.8",
-    "npm:openai@^4.52.5": "4.104.0"
+    "npm:openai@*": "4.104.0",
+    "npm:openai@^4.52.5": "4.104.0",
+    "npm:rxjs@*": "7.8.2"
   },
   "jsr": {
     "@supabase/functions-js@2.4.6": {
       "integrity": "6f23594190287f76383d4ce36864cf713c4a6be6f90504f4dc419ba2d30d7f3e",
       "dependencies": [
-        "npm:openai"
+        "npm:openai@^4.52.5"
       ]
     }
   },
@@ -222,11 +224,20 @@
       ],
       "bin": true
     },
+    "rxjs@7.8.2": {
+      "integrity": "sha512-dhKf903U/PQZY6boNNtAGdWbG85WAbjT/1xYoZIC7FAY0yWapOBQVsVrDl58W86//e1VpMNBtRV4MaXfdMySFA==",
+      "dependencies": [
+        "tslib"
+      ]
+    },
     "source-map@0.6.1": {
       "integrity": "sha512-UjgapumWlbMhkBgzT7Ykc5YXUT46F0iKu8SGXq0bcwP5dz/h0Plj6enJqjz1Zbq2l5WaqYnrVbwWOWMyF3F47g=="
     },
     "tr46@0.0.3": {
       "integrity": "sha512-N3WMsuqV66lT30CrXNbEjx4GEwlow3v6rr4mCcv6prnfwhS01rkgyFdjPNBYd9br7LpXV1+Emh01fHnq2Gdgrw=="
+    },
+    "tslib@2.8.1": {
+      "integrity": "sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w=="
     },
     "uglify-js@3.19.3": {
       "integrity": "sha512-v3Xu+yuwBXisp6QYTcH4UbH+xYJXqnq2m/LtQVWKWzYc1iehYnLixoQDN9FH6/j9/oybfd6W9Ghwkl8+UMKTKQ==",

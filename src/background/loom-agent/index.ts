@@ -13,7 +13,7 @@ import {
   map,
 } from "rxjs";
 import uuid from "@/lib/uuid";
-import Suggestion from "@/lib/suggestion";
+import { Suggestion } from "@loom/shared";
 import { renderPrompt } from "@/lib/prompt";
 import type Behavior from "@/lib/behavior";
 import { TextEvent, TextContext } from "@/lib/behavior";
@@ -148,13 +148,8 @@ class LoomAgent {
     }
   }
 
-  private sendSuggestion(suggestion: string, tabId: number) {
-    const s: Suggestion<"text-suggestion"> = {
-      id: uuid(),
-      type: "text-suggestion",
-      data: suggestion,
-    };
-    sendMessage("dispatchSuggestion", s, tabId);
+  private sendSuggestion(suggestion: Suggestion, tabId: number) {
+    sendMessage("dispatchSuggestion", suggestion, tabId);
   }
 
   /**

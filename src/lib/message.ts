@@ -5,7 +5,7 @@ import {
 } from "@webext-core/messaging";
 import { Observable } from "rxjs";
 import Behavior from "./behavior";
-import Suggestion from "./suggestion";
+import { Suggestion } from "@loom/shared";
 
 interface ProtocolMap {
   dispatchBehavior: (behavior: Behavior) => void;

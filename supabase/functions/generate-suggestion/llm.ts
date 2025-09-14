@@ -1,8 +1,9 @@
 import { defer, from, finalize } from "npm:rxjs";
 import OpenAI from "npm:openai";
 
-const MODEL_NAME = "moonshotai/Kimi-K2-Instruct";
-const API_SECRET = Deno.env.get("SILICONFLOW_API_SECRET");
+const BASE_URL = "https://ark.cn-beijing.volces.com/api/v3";
+const MODEL_NAME = "doubao-seed-1-6-flash-250828";
+const API_SECRET = Deno.env.get("VOLCENGINE_API_SECRET");
 
 // 提取兼容多种 OpenAI 返回结构的文本内容
 function getResponseText(response: unknown): string {
@@ -66,8 +67,7 @@ export function requestLLM$(prompt: string) {
 
       const client = new OpenAI({
         apiKey: API_SECRET,
-        baseURL: "https://api.siliconflow.cn/v1",
-        dangerouslyAllowBrowser: true,
+        baseURL: BASE_URL,
       });
 
       const response = await client.chat.completions.create(
