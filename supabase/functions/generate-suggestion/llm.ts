@@ -1,9 +1,9 @@
 import { defer, from, finalize } from "npm:rxjs";
 import OpenAI from "npm:openai";
 
-const BASE_URL = "https://ark.cn-beijing.volces.com/api/v3";
-const MODEL_NAME = "doubao-seed-1-6-flash-250828";
-const API_SECRET = Deno.env.get("VOLCENGINE_API_SECRET");
+const BASE_URL = "https://api.deepseek.com/v1";
+const MODEL_NAME = "deepseek-chat";
+const API_SECRET = Deno.env.get("DEEPSEEK_API_SECRET");
 
 // 提取兼容多种 OpenAI 返回结构的文本内容
 function getResponseText(response: unknown): string {
