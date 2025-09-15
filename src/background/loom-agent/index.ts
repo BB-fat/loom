@@ -14,11 +14,9 @@ import {
 } from "rxjs";
 import uuid from "@/lib/uuid";
 import { Suggestion } from "@loom/shared";
-import { renderPrompt } from "@/lib/prompt";
 import type Behavior from "@/lib/behavior";
-import { TextEvent, TextContext } from "@/lib/behavior";
-import { promptTemplate, disabledSites, loomAgentEnabled } from "@/lib/storage";
-import { PromptTemplate } from "@/lib/prompt/templete";
+import { TextContext } from "@/lib/behavior";
+import { disabledSites, loomAgentEnabled } from "@/lib/storage";
 import supabase from "@/lib/supabase";
 import type { BrowserContext } from "@loom/shared";
 
@@ -198,40 +196,6 @@ class LoomAgent {
     return text.slice(0, maxLength);
   }
 
-  private async buildPromptFromBehavior(
-    behavior: Behavior,
-  ): Promise<string | null> {
-    const templateSpec = await promptTemplate.getValue();
-    const template = new PromptTemplate(templateSpec);
-
-    const textContext = (behavior.data as TextEvent | undefined)?.textContext;
-
-    // 限制文本上下文长度
-    const processedTextContext = this.limitTextContextLength(textContext);
-
-    const tabs = await browser.tabs.query({
-      currentWindow: true,
-      frozen: false,
-    });
-
-    const currentTab = tabs.find((tab) => tab.active);
-
-    const data: PromptData = {
-      textContext: processedTextContext,
-      tabs,
-      currentTab,
-    };
-
-    // 数据验证检查：如果所有字段都为空，返回 null
-    if (!isPromptDataAvaliable(data)) {
-      return null;
-    }
-
-    console.log("[loom] prompt data", data);
-
-    return renderPrompt<PromptData>(template, data);
-  }
-
   public static getInstance(): LoomAgent {
     if (!LoomAgent.instance) {
       LoomAgent.instance = new LoomAgent();
@@ -243,32 +207,3 @@ class LoomAgent {
 const loomAgent = LoomAgent.getInstance();
 
 export default loomAgent;
-
-interface PromptData {
-  /**
-   * 文本上下文
-   *
-   * - beforeCursor: 光标前的文本
-   * - afterCursor: 光标后的文本
-   * - selectedText: 选中的文本
-   * - placeholder: 元素的 placeholder 属性值
-   */
-  textContext?: TextContext;
-
-  tabs?: Browser.tabs.Tab[];
-  currentTab?: Browser.tabs.Tab;
-}
-
-// 至少需要一个非空字段，才需要调用 LLM
-// const requiredFields: PromptDataKey[] = ["textContext", "currentTab"];
-
-/**
- * 检查 PromptData 中的所有字段值是否都为空
- * 空值判断标准：null, undefined, 空字符串, 仅包含空白字符的字符串
- */
-function isPromptDataAvaliable(data: PromptData): boolean {
-  const hasCurrentTab = Boolean(data.currentTab);
-  const ctx = data.textContext;
-  const hasContext = Boolean(ctx && (ctx.beforeCursor || ctx.selectedText));
-  return hasCurrentTab && hasContext;
-}
