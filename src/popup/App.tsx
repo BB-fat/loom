@@ -9,6 +9,7 @@ import { useSession } from "@/hooks/auth";
 
 function App() {
   const session = useSession();
+  const isLoggedIn = !!session;
 
   // 全局开关
   const [globalEnabled, setGlobalEnabled] = useWXTStorage(
@@ -61,12 +62,12 @@ function App() {
 
       <div className="rounded-full border border-slate-900/5 bg-white/70 backdrop-blur-md shadow-lg px-3 py-1.5 flex items-center justify-between">
         <div className="flex flex-col">
-          <span className="font-bold">
-            {session?.user?.email || "example@mail.com"}
-          </span>
-          <span className="text-[10px] text-slate-500">
-            已接受建议：{acceptCount}次
-          </span>
+          <span className="font-bold">{session?.user?.email || "请登录"}</span>
+          {isLoggedIn && (
+            <span className="text-[10px] text-slate-500">
+              已接受建议：{acceptCount}次
+            </span>
+          )}
         </div>
 
         {session ? (
