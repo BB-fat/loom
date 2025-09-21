@@ -17,7 +17,7 @@ import { Suggestion } from "@loom/shared";
 import type Behavior from "@/lib/behavior";
 import { TextContext } from "@/lib/behavior";
 import { disabledSites, loomAgentEnabled } from "@/lib/storage";
-import supabase from "@/lib/supabase";
+import { invokeEdgeFunction } from "@/lib/supabase";
 import type { BrowserContext } from "@loom/shared";
 
 export type BehaviorObservable = Observable<ExtMessage<"dispatchBehavior">>;
@@ -25,8 +25,6 @@ export type BehaviorObservable = Observable<ExtMessage<"dispatchBehavior">>;
 class LoomAgent {
   private static instance: LoomAgent;
   private behaviorObservable: BehaviorObservable;
-
-  private currentTabId: number | null = null;
 
   private constructor() {
     this.behaviorObservable =
@@ -98,25 +96,34 @@ class LoomAgent {
         }),
       )
       .subscribe();
-
-    browser.tabs.onActivated.addListener((activeInfo) => {
-      this.currentTabId = activeInfo.tabId;
-    });
   }
 
   private generateSuggestions(
     context: BrowserContext,
   ): Observable<Suggestion[]> {
-    return from(
-      supabase.functions.invoke<{ suggestions: Suggestion[] }>(
-        "generate-suggestion",
-        {
-          body: {
-            browserContext: context,
-          },
+    return new Observable<Suggestion[]>((subscriber) => {
+      const abortController = new AbortController();
+
+      invokeEdgeFunction<{ suggestions: Suggestion[] }>("generate-suggestion", {
+        body: {
+          browserContext: context,
         },
-      ),
-    ).pipe(map((response) => response.data?.suggestions ?? []));
+        signal: abortController.signal,
+      })
+        .then((response) => {
+          const suggestions = response.data?.suggestions ?? [];
+          subscriber.next(suggestions);
+          subscriber.complete();
+        })
+        .catch((error) => {
+          subscriber.error(error);
+        });
+
+      // 当Observable被取消订阅时调用abort
+      return () => {
+        abortController.abort();
+      };
+    });
   }
 
   private async isCurrentSiteDisabled(tabId: number): Promise<boolean> {
