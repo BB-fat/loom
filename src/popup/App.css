@@ -1,5 +1,6 @@
 body {
-  width: 420px;
-  max-height: 640px;
+  width: 290px;
+  height: 380px;
   overflow: auto;
+  background: url('./background.svg') no-repeat center/cover;
 }

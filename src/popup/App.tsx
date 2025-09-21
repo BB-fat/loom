@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import useWXTStorage from "@/hooks/use-wxt-storage";
 import { disabledSites, loomAgentEnabled } from "@/lib/storage";
-import { Button, Card, Space, Typography, Switch, Popconfirm } from "antd";
+import { Button, Typography, Switch, Popconfirm } from "antd";
+import Logo from "@/assets/logo.png";
 import "./App.css";
 import supabase from "@/lib/supabase";
 import { useSession } from "@/hooks/auth";
@@ -21,6 +22,9 @@ function App() {
     [] as string[],
   );
   const [currentHost, setCurrentHost] = useState<string>("");
+
+  // 已接受建议计数
+  const acceptCount = 123;
 
   useEffect(() => {
     // 读取当前活动标签页 hostname
@@ -45,96 +49,110 @@ function App() {
     : false;
 
   return (
-    <div style={{ width: "100%" }}>
-      <Card title="账户" style={{ maxWidth: 420, border: "none" }}>
-        <Space direction="vertical" style={{ width: "100%" }} size="small">
-          <Space
-            align="center"
-            style={{ width: "100%", justifyContent: "space-between" }}
-          >
-            <Typography.Text type="secondary">
-              {session?.user?.email || "未登录"}
-            </Typography.Text>
-            {session ? (
-              <Popconfirm
-                title="确认退出登录？"
-                okText="确定"
-                cancelText="取消"
-                onConfirm={async () => {
-                  try {
-                    await supabase.auth.signOut();
-                  } catch (error) {
-                    console.error("Sign out failed", error);
-                  }
-                }}
-              >
-                <Button danger>退出登录</Button>
-              </Popconfirm>
-            ) : (
-              <Button
-                type="primary"
-                onClick={async () => {
-                  const url = browser.runtime.getURL("/welcome.html");
-                  await browser.tabs.create({ url });
-                }}
-              >
-                打开欢迎页
-              </Button>
-            )}
-          </Space>
-        </Space>
-      </Card>
+    <div className="min-h-screen flex flex-col gap-4 p-5 pb-24 text-slate-900">
+      <div className="w-full flex items-center font-extrabold text-[16px] text-white justify-between">
+        <img
+          src={Logo}
+          alt="Loom AI助手"
+          className="w-10 h-10 rounded-lg mr-2"
+        />
+        Loom AI助手
+      </div>
 
-      <Card title="全局设置" style={{ maxWidth: 420, border: "none" }}>
-        <Space direction="vertical" style={{ width: "100%" }} size="small">
-          <Space
-            align="center"
-            style={{ width: "100%", justifyContent: "space-between" }}
-          >
-            <Typography.Text>启用建议</Typography.Text>
-            <Switch
-              checked={Boolean(globalEnabled)}
-              onChange={(checked) => setGlobalEnabled(checked)}
-            />
-          </Space>
-        </Space>
-      </Card>
-
-      <Card title="当前网站设置" style={{ maxWidth: 420, border: "none" }}>
-        <Space direction="vertical" style={{ width: "100%" }} size="small">
-          <Typography.Text type="secondary">
-            {currentHost
-              ? `当前站点：${currentHost}`
-              : "无法获取当前站点（系统页面或无效 URL）"}
+      <div className="rounded-2xl border border-slate-900/5 bg-white/70 backdrop-blur-md shadow-lg p-4">
+        <div className="flex items-center justify-between gap-3">
+          <Typography.Text strong>
+            {session?.user?.email || "example@mail.com"}
           </Typography.Text>
-          <Space
-            align="center"
-            style={{ width: "100%", justifyContent: "space-between" }}
-          >
-            <Typography.Text>在此网站启用建议</Typography.Text>
-            <Switch
-              checked={!disabledForCurrent}
-              disabled={!currentHost}
-              onChange={(checked) => {
-                if (currentHost) {
-                  const currentList = disabledList || [];
-                  if (!checked) {
-                    // 添加到黑名单
-                    if (!currentList.includes(currentHost)) {
-                      setDisabledList([...currentList, currentHost]);
-                    }
-                  } else {
-                    // 从黑名单移除
-                    setDisabledList(
-                      currentList.filter((host) => host !== currentHost),
-                    );
-                  }
+          {session ? (
+            <Popconfirm
+              title="确认退出登录？"
+              okText="确定"
+              cancelText="取消"
+              onConfirm={async () => {
+                try {
+                  await supabase.auth.signOut();
+                } catch (error) {
+                  console.error("Sign out failed", error);
                 }
               }}
-            />
-          </Space>
-        </Space>
-      </Card>
+            >
+              <Button danger className="rounded-full h-9 px-4">
+                退出登录
+              </Button>
+            </Popconfirm>
+          ) : (
+            <Button
+              className="rounded-full h-9 px-4 shadow-md !text-white !border-0 !bg-[linear-gradient(135deg,_#7c3aed_0%,_#6d28d9_50%,_#4f46e5_100%)] hover:!opacity-95"
+              onClick={async () => {
+                const url = browser.runtime.getURL("/welcome.html");
+                await browser.tabs.create({ url });
+              }}
+            >
+              登录
+            </Button>
+          )}
+        </div>
+        <span className="text-xs text-slate-500">
+          已接受建议：{acceptCount}次
+        </span>
+      </div>
+
+      <div className="rounded-2xl border border-slate-900/5 bg-white/70 backdrop-blur-md shadow-lg p-4">
+        <div className="flex items-center justify-between gap-3">
+          <Typography.Text>启用插件</Typography.Text>
+          <Switch
+            checked={Boolean(globalEnabled)}
+            onChange={(checked) => setGlobalEnabled(checked)}
+          />
+        </div>
+        <div className="h-px bg-slate-900/5 my-2" />
+        <div className="flex items-center justify-between gap-3">
+          <Typography.Text>当前网站启用</Typography.Text>
+          <Switch
+            checked={!disabledForCurrent}
+            disabled={!currentHost}
+            onChange={(checked) => {
+              if (currentHost) {
+                const currentList = disabledList || [];
+                if (!checked) {
+                  if (!currentList.includes(currentHost)) {
+                    setDisabledList([...currentList, currentHost]);
+                  }
+                } else {
+                  setDisabledList(
+                    currentList.filter((host) => host !== currentHost),
+                  );
+                }
+              }
+            }}
+          />
+        </div>
+        <span className="text-xs text-slate-500">
+          {currentHost || "www.example.com"}
+        </span>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 w-full px-5 pb-5 pt-4 flex items-center justify-between gap-3 bg-gradient-to-b from-transparent via-white/80 to-white">
+        <Button
+          className="rounded-full h-9 px-4 shadow-md !text-white !border-0 !bg-[linear-gradient(135deg,_#7c3aed_0%,_#6d28d9_50%,_#4f46e5_100%)] hover:!opacity-95"
+          onClick={async () => {
+            const url = browser.runtime.getURL("/welcome.html");
+            await browser.tabs.create({ url });
+          }}
+        >
+          欢迎页
+        </Button>
+        <Button
+          className="rounded-full h-9 px-4"
+          type="text"
+          onClick={async () => {
+            await browser.tabs.create({ url: "https://github.com" });
+          }}
+        >
+          问题、建议反馈
+        </Button>
+      </div>
     </div>
   );
 }
