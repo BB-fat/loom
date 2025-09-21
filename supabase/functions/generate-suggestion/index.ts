@@ -3,7 +3,7 @@ import type { BrowserContext, Suggestion } from "@loom/shared";
 import { promptTemplate } from "./prompt.ts";
 import Handlebars from "npm:handlebars";
 import { requestLLM$ } from "./llm.ts";
-import { firstValueFrom } from "npm:rxjs";
+import { firstValueFrom, fromEvent, takeUntil } from "npm:rxjs";
 
 console.log("🚀 ~ deno.ts ~ generate-suggestion");
 
@@ -55,9 +55,24 @@ Deno.serve(async (req) => {
       `[generate-suggestion][ctx:${contextId}] prompt length=${renderedPrompt.length}`,
     );
 
-    // 请求 LLM 获取预测文本
-    const raw = (await firstValueFrom(requestLLM$(renderedPrompt)))?.trim();
-    const text = (raw ?? "").trim();
+    // 请求 LLM 获取预测文本，使用 RxJS takeUntil 结合 req.signal 支持 abort
+    const abort$ = fromEvent(req.signal, "abort");
+    let text = "";
+    try {
+      const raw = await firstValueFrom(
+        requestLLM$(renderedPrompt).pipe(takeUntil(abort$)),
+      );
+      text = String(raw ?? "").trim();
+    } catch (err) {
+      const name = (err as Error)?.name ?? "";
+      if (name === "EmptyError" || name === "AbortError") {
+        console.log(
+          `[generate-suggestion][ctx:${contextId}] client aborted durationMs=${Date.now() - startAt}`,
+        );
+        return new Response(null, { status: 499 });
+      }
+      throw err;
+    }
 
     console.log(
       `[generate-suggestion][ctx:${contextId}] llm response length=${text.length}`,
@@ -81,10 +96,6 @@ Deno.serve(async (req) => {
       type: "text-suggestion",
       data: text,
     };
-
-    console.log(
-      `[generate-suggestion][ctx:${contextId}] suggestion built id=${suggestion.id} length=${text.length}`,
-    );
 
     return new Response(JSON.stringify({ suggestions: [suggestion] }), {
       status: 200,

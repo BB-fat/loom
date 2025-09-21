@@ -56,7 +56,7 @@ function App() {
           alt="Loom AI助手"
           className="w-10 h-10 rounded-lg mr-2"
         />
-        Loom AI助手
+        Loom AI补全助手
       </div>
 
       <div className="rounded-2xl border border-slate-900/5 bg-white/70 backdrop-blur-md shadow-lg p-4">
