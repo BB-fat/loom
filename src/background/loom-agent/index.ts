@@ -13,12 +13,11 @@ import {
   map,
 } from "rxjs";
 import uuid from "@/lib/uuid";
-import { Suggestion } from "@loom/shared";
+import { Suggestion, limitCursorInfoStrings } from "@loom/shared";
 import type Behavior from "@/lib/behavior";
-import { TextContext } from "@/lib/behavior";
 import { disabledSites, loomAgentEnabled } from "@/lib/storage";
 import { invokeEdgeFunction } from "@/lib/supabase";
-import type { BrowserContext } from "@loom/shared";
+import type { BrowserContext, CursorInfo } from "@loom/shared";
 
 export type BehaviorObservable = Observable<ExtMessage<"dispatchBehavior">>;
 
@@ -67,12 +66,15 @@ class LoomAgent {
               from(browser.tabs.query({ currentWindow: true, frozen: false })),
             ),
             map((tabs) => {
+              let cursorInfo: CursorInfo = {
+                ...behavior.data?.textContext,
+                isComposing: behavior.data?.isComposing,
+              };
+              cursorInfo = limitCursorInfoStrings(cursorInfo);
+
               const browserContext: BrowserContext = {
                 id: uuid(),
-                cursorInfo: {
-                  ...behavior.data?.textContext,
-                  isComposing: behavior.data?.isComposing,
-                },
+                cursorInfo,
                 tabInfo: {
                   currentTab: tabs.find((tab) => tab.active)!,
                   tabs,
@@ -155,52 +157,6 @@ class LoomAgent {
 
   private sendSuggestion(suggestion: Suggestion, tabId: number) {
     sendMessage("dispatchSuggestion", suggestion, tabId);
-  }
-
-  /**
-   * 限制文本上下文的长度
-   * @param textContext 原始文本上下文
-   * @returns 处理后的文本上下文
-   */
-  private limitTextContextLength(
-    textContext?: TextContext,
-  ): TextContext | undefined {
-    if (!textContext) return textContext;
-
-    const MAX_LENGTH = 200;
-
-    return {
-      beforeCursor: textContext.beforeCursor
-        ? this.truncateTextBefore(textContext.beforeCursor, MAX_LENGTH)
-        : textContext.beforeCursor,
-      afterCursor: textContext.afterCursor
-        ? this.truncateTextAfter(textContext.afterCursor, MAX_LENGTH)
-        : textContext.afterCursor,
-      selectedText: textContext.selectedText,
-      placeholder: textContext.placeholder,
-    };
-  }
-
-  /**
-   * 截断文本到指定长度（保留最后 maxLength 个字符，适用于 beforeCursor）
-   * @param text 原始文本
-   * @param maxLength 最大长度
-   * @returns 截断后的文本
-   */
-  private truncateTextBefore(text: string, maxLength: number): string {
-    if (text.length <= maxLength) return text;
-    return text.slice(-maxLength);
-  }
-
-  /**
-   * 截断文本到指定长度（保留最前面 maxLength 个字符，适用于 afterCursor）
-   * @param text 原始文本
-   * @param maxLength 最大长度
-   * @returns 截断后的文本
-   */
-  private truncateTextAfter(text: string, maxLength: number): string {
-    if (text.length <= maxLength) return text;
-    return text.slice(0, maxLength);
   }
 
   public static getInstance(): LoomAgent {
