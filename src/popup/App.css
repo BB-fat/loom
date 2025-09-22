@@ -1,7 +1,7 @@
 body {
-  width: 290px;
-  height: 380px;
+  width: 340px;
+  height: 460px;
   overflow: auto;
   background: url('./background.svg') no-repeat center center;
-  background-size: 100% 100%;
+  background-size: cover;
 }
