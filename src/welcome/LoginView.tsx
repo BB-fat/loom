@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
-import { Button, Card, Form, Input, Typography, Checkbox, message } from "antd";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Button, Card, Form, Input, Typography, message } from "antd";
 import supabase from "@/lib/supabase";
+import type { OTPRef } from "antd/es/input/OTP";
 
 type LoginFormValues = {
   email?: string;
@@ -11,6 +12,8 @@ type LoginFormValues = {
 export default function LoginView() {
   const [form] = Form.useForm<LoginFormValues>();
   const [countdown, setCountdown] = useState<number>(0);
+  const [codeSent, setCodeSent] = useState<boolean>(false);
+  const otpRef = useRef<OTPRef | null>(null);
 
   const emailRules = useMemo(
     () => [
@@ -28,17 +31,29 @@ export default function LoginView() {
     return () => clearInterval(timer);
   }, [countdown]);
 
+  useEffect(() => {
+    if (codeSent) {
+      otpRef.current?.focus();
+    }
+  }, [codeSent]);
+
   const handleGetCode = async () => {
     try {
       await form.validateFields(["email"]);
       const email = form.getFieldValue("email");
+
+      setCodeSent(true);
       setCountdown(60);
+
       const { error } = await supabase.auth.signInWithOtp({
         email,
       });
+
       if (error) throw error;
       message.success("验证码已发送到邮箱，请注意查收");
     } catch (error) {
+      setCodeSent(false);
+      setCountdown(0);
       console.error(`get verification code failed:`, error);
       message.error("验证码发送失败，请稍后重试");
     }
@@ -76,49 +91,51 @@ export default function LoginView() {
           <Input size="large" placeholder="请输入邮箱" type="email" />
         </Form.Item>
 
-        <Form.Item label="验证码" required>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <Form.Item
-              name="code"
-              noStyle
-              rules={[{ required: true, message: "请输入验证码" }]}
+        {!codeSent && (
+          <Form.Item>
+            <Button
+              size="large"
+              onClick={handleGetCode}
+              disabled={countdown > 0}
             >
-              <Input.OTP length={6} size="large" />
-            </Form.Item>
-            <Form.Item shouldUpdate noStyle>
-              {() => (
-                <Button
+              获取验证码
+            </Button>
+          </Form.Item>
+        )}
+
+        {codeSent && (
+          <Form.Item label="验证码" required>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <Form.Item
+                name="code"
+                noStyle
+                rules={[{ required: true, message: "请输入验证码" }]}
+              >
+                <Input.OTP
+                  length={6}
                   size="large"
-                  onClick={handleGetCode}
-                  disabled={countdown > 0}
-                >
-                  {countdown > 0 ? `${countdown}s` : "获取验证码"}
-                </Button>
-              )}
-            </Form.Item>
-          </div>
-        </Form.Item>
-
-        <Form.Item
-          name="agree"
-          valuePropName="checked"
-          rules={[
-            {
-              validator: async (_, value) => {
-                if (value) return Promise.resolve();
-                return Promise.reject(new Error("请勾选并同意相关条款"));
-              },
-            },
-          ]}
-        >
-          <Checkbox>我已阅读并同意《用户协议》和《隐私政策》</Checkbox>
-        </Form.Item>
-
-        <Form.Item>
-          <Button type="primary" htmlType="submit" size="large" block>
-            登录
-          </Button>
-        </Form.Item>
+                  ref={otpRef}
+                  onChange={(value) => {
+                    if (value?.length === 6) {
+                      form.submit();
+                    }
+                  }}
+                />
+              </Form.Item>
+              <Form.Item shouldUpdate noStyle>
+                {() => (
+                  <Button
+                    size="large"
+                    onClick={handleGetCode}
+                    disabled={countdown > 0}
+                  >
+                    {countdown > 0 ? `${countdown}s` : "获取验证码"}
+                  </Button>
+                )}
+              </Form.Item>
+            </div>
+          </Form.Item>
+        )}
       </Form>
     </Card>
   );
