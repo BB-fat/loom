@@ -167,7 +167,7 @@ function App() {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 w-full px-5 pb-5 pt-4 flex items-center justify-between gap-3 bg-gradient-to-b from-transparent via-white/80 to-white">
+      <div className="fixed inset-x-0 bottom-0 w-full px-5 pb-5 pt-4 flex items-center justify-between gap-3">
         <Button
           className="h-9 px-4 text-xs shadow-md !text-white !border-0 !bg-[linear-gradient(135deg,_#7c3aed_0%,_#6d28d9_50%,_#4f46e5_100%)] hover:!opacity-95"
           style={{ borderRadius: "9999px" }}
