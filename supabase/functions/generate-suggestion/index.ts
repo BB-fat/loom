@@ -4,6 +4,7 @@ import { promptTemplate } from "./prompt.ts";
 import Handlebars from "npm:handlebars";
 import { requestLLM$ } from "./llm.ts";
 import { firstValueFrom, fromEvent, takeUntil } from "npm:rxjs";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 console.log("🚀 ~ deno.ts ~ generate-suggestion");
 
@@ -11,6 +12,33 @@ const compilePrompt = Handlebars.compile(promptTemplate);
 
 Deno.serve(async (req) => {
   try {
+    // 1) 读取并校验 Authorization 头
+    const authHeader = req.headers.get("Authorization") ?? "";
+    if (!authHeader.startsWith("Bearer ")) {
+      console.warn("[generate-suggestion] missing or invalid Authorization header");
+      return new Response("Unauthorized", { status: 401 });
+    }
+
+    // 2) 用请求头中的 Authorization 初始化 supabase 客户端
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    // 3) 验证 JWT 并拿到用户
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      console.warn("[generate-suggestion] JWT validation failed:", authError?.message);
+      return new Response("Unauthorized", { status: 401 });
+    }
+
+    console.log(`[generate-suggestion] authenticated user: ${user.id}`);
+
     const body = await req.json();
     const { browserContext }: { browserContext: BrowserContext } = body;
 

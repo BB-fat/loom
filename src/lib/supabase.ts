@@ -39,19 +39,18 @@ export async function invokeEdgeFunction<T = unknown>(
   if (!supabaseUrl) {
     throw new Error("Missing VITE_SUPABASE_URL env");
   }
-  if (!supabaseKey) {
-    throw new Error("Missing VITE_SUPABASE_ANON_KEY env");
-  }
 
   const url = `${supabaseUrl.replace(/\/$/, "")}/functions/v1/${functionName}`;
 
   // Prepare auth headers (prefer user session token if available)
   const { data: sessionResult } = await supabase.auth.getSession();
-  const accessToken = sessionResult?.session?.access_token;
+  if (!sessionResult.session) {
+    throw new Error("No session found");
+  }
+  const accessToken = sessionResult.session.access_token;
 
   const authHeaders: Record<string, string> = {
-    apikey: supabaseKey,
-    Authorization: `Bearer ${accessToken ?? supabaseKey}`,
+    Authorization: `Bearer ${accessToken}`,
   };
 
   const requestHeaders: Record<string, string> = {
