@@ -1,9 +1,19 @@
 import { createClient } from "@supabase/supabase-js";
+import { LocalStorage } from "./storage";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-const supabase = createClient(supabaseUrl, supabaseKey);
+const extensionStorage = new LocalStorage("supabase.auth");
+
+const supabase = createClient(supabaseUrl, supabaseKey, {
+  auth: {
+    storage: extensionStorage,
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: false,
+  },
+});
 
 export default supabase;
 
@@ -45,6 +55,7 @@ export async function invokeEdgeFunction<T = unknown>(
   // Prepare auth headers (prefer user session token if available)
   const { data: sessionResult } = await supabase.auth.getSession();
   if (!sessionResult.session) {
+    console.error("No session found");
     throw new Error("No session found");
   }
   const accessToken = sessionResult.session.access_token;

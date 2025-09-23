@@ -16,3 +16,45 @@ export const isFirstLaunch = storage.defineItem<boolean>(
   "local:isFirstLaunch",
   { fallback: true },
 );
+
+export class LocalStorage {
+  private prefix: string;
+  constructor(prefix?: string) {
+    this.prefix = prefix ?? "";
+  }
+
+  async getItem(key: string): Promise<string | null> {
+    try {
+      const item = storage.defineItem<string>(`local:${this.prefix}.${key}`, {
+        fallback: "",
+      });
+      const value = await item.getValue();
+      return value || null;
+    } catch (error) {
+      console.error("Failed to get item from storage:", error);
+      return null;
+    }
+  }
+
+  async setItem(key: string, value: string): Promise<void> {
+    try {
+      const item = storage.defineItem<string>(`local:${this.prefix}.${key}`, {
+        fallback: "",
+      });
+      await item.setValue(value);
+    } catch (error) {
+      console.error("Failed to set item in storage:", error);
+    }
+  }
+
+  async removeItem(key: string): Promise<void> {
+    try {
+      const item = storage.defineItem<string>(`local:${this.prefix}.${key}`, {
+        fallback: "",
+      });
+      await item.setValue("");
+    } catch (error) {
+      console.error("Failed to remove item from storage:", error);
+    }
+  }
+}
