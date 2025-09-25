@@ -26,7 +26,21 @@ function App() {
   const [currentHost, setCurrentHost] = useState<string>("");
 
   // 已接受建议计数
-  const acceptCount = 123;
+  const [acceptCount, setAcceptCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (isLoggedIn) {
+      supabase
+        .from("suggestions")
+        .select("*")
+        .eq("user_id", session?.user?.id)
+        .eq("status", "accepted")
+        .then(({ data }) => {
+          setAcceptCount(data?.length ?? 0);
+        });
+    } else {
+      setAcceptCount(null);
+    }
+  }, [session?.user?.id, isLoggedIn]);
 
   useEffect(() => {
     // 读取当前活动标签页 hostname
@@ -67,7 +81,7 @@ function App() {
             <span className="font-bold">
               {session?.user?.email || "请登录"}
             </span>
-            {isLoggedIn && (
+            {isLoggedIn && acceptCount !== null && (
               <span className="text-[8px] text-slate-500 mt-[-1.5px]">
                 已接受建议：{acceptCount}次
               </span>
