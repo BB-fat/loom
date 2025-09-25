@@ -2,8 +2,14 @@ import { defer, from, finalize } from "npm:rxjs";
 import OpenAI from "npm:openai";
 
 const BASE_URL = "https://api.deepseek.com/v1";
-const MODEL_NAME = "deepseek-chat";
+export const MODEL_NAME = "deepseek-chat";
 const API_SECRET = Deno.env.get("DEEPSEEK_API_SECRET");
+
+// LLM 响应结果类型
+export interface LLMResponse {
+  text: string;
+  tokens_consumed: number;
+}
 
 // 提取兼容多种 OpenAI 返回结构的文本内容
 function getResponseText(response: unknown): string {
@@ -54,7 +60,35 @@ function getResponseText(response: unknown): string {
   return "";
 }
 
-// 基于 Prompt 字符串请求大模型，返回可取消的 Observable<string>
+// 提取 tokens 使用量
+function getTokensConsumed(response: unknown): number {
+  if (!response) return 0;
+
+  const isRecord = (v: unknown): v is Record<string, unknown> =>
+    typeof v === "object" && v !== null;
+
+  if (isRecord(response)) {
+    const usage = response["usage"];
+    if (isRecord(usage)) {
+      const totalTokens = usage["total_tokens"];
+      if (typeof totalTokens === "number") {
+        return totalTokens;
+      }
+    }
+  }
+
+  return 0;
+}
+
+// 提取完整的响应数据
+function getResponseData(response: unknown): LLMResponse {
+  return {
+    text: getResponseText(response),
+    tokens_consumed: getTokensConsumed(response),
+  };
+}
+
+// 基于 Prompt 字符串请求大模型，返回可取消的 Observable<LLMResponse>
 export function requestLLM$(prompt: string) {
   return defer(() => {
     const controller = new AbortController();
@@ -84,7 +118,7 @@ export function requestLLM$(prompt: string) {
         { signal: controller.signal },
       );
 
-      return getResponseText(response);
+      return getResponseData(response);
     })();
 
     return from(promise).pipe(finalize(() => controller.abort()));

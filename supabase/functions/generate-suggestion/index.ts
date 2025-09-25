@@ -1,8 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import type { BrowserContext, Suggestion } from "@loom/shared";
+import type { BrowserContext, Suggestion, SuggestionRecord } from "@loom/shared";
 import { promptTemplate } from "./prompt.ts";
 import Handlebars from "npm:handlebars";
-import { requestLLM$ } from "./llm.ts";
+import { MODEL_NAME, requestLLM$ } from "./llm.ts";
 import { firstValueFrom, fromEvent, takeUntil } from "npm:rxjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -36,8 +36,6 @@ Deno.serve(async (req) => {
       console.warn("[generate-suggestion] JWT validation failed:", authError?.message);
       return new Response("Unauthorized", { status: 401 });
     }
-
-    console.log(`[generate-suggestion] authenticated user: ${user.id}`);
 
     const body = await req.json();
     const { browserContext }: { browserContext: BrowserContext } = body;
@@ -86,11 +84,13 @@ Deno.serve(async (req) => {
     // 请求 LLM 获取预测文本，使用 RxJS takeUntil 结合 req.signal 支持 abort
     const abort$ = fromEvent(req.signal, "abort");
     let text = "";
+    let tokensConsumed = 0;
     try {
-      const raw = await firstValueFrom(
+      const response = await firstValueFrom(
         requestLLM$(renderedPrompt).pipe(takeUntil(abort$)),
       );
-      text = String(raw ?? "").trim();
+      text = String(response?.text ?? "").trim();
+      tokensConsumed = response?.tokens_consumed ?? 0;
     } catch (err) {
       const name = (err as Error)?.name ?? "";
       if (name === "EmptyError" || name === "AbortError") {
@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
     }
 
     console.log(
-      `[generate-suggestion][ctx:${contextId}] llm response length=${text.length}`,
+      `[generate-suggestion][ctx:${contextId}] llm response length=${text.length} tokens=${tokensConsumed}`,
     );
 
     // 统一处理 NULL / 空结果
@@ -119,8 +119,26 @@ Deno.serve(async (req) => {
       });
     }
 
+    // 这里先将 suggestion 入库，靠数据库生成 id
+    const {data, error} = await supabase.from("suggestions").insert([<SuggestionRecord>{
+      user_id: user.id,
+      type: "text-suggestion",
+      status: "created",
+      tokens_consumed: tokensConsumed,
+      model_used: MODEL_NAME,
+      generation_duration_ms: Date.now() - startAt,
+    }]).select();
+
+    if (error) {
+      console.error(`[generate-suggestion][ctx:${contextId}] failed to insert suggestion: ${error.message}`);
+      return new Response(JSON.stringify({ suggestions: [] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
     const suggestion: Suggestion<"text-suggestion"> = {
-      id: crypto.randomUUID(),
+      id: data[0].id,
       type: "text-suggestion",
       data: text,
     };
