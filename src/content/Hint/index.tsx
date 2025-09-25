@@ -1,5 +1,5 @@
 import { useKeyboardListener } from "@/hooks/keyboard";
-import { useRef, useState, useEffect, useMemo } from "react";
+import { useRef, useState, useEffect, useMemo, useCallback } from "react";
 import behaviorTracker from "@/content/behavior-tracker";
 import { useObservable } from "@/hooks/observable";
 import { filter, map } from "rxjs";
@@ -9,10 +9,12 @@ import { isAtEnd, insertSuggestionAtCaret } from "./utils";
 import GhostTextInline from "./GhostText";
 import GhostTextBubble from "./TextBubble";
 import { onMessageObservable } from "@/lib/message";
+import supabase from "@/lib/supabase";
+import { Suggestion } from "@loom/shared";
 
 export default function Hint() {
   const lastTargetEl = useRef<HTMLElement | null>(null);
-  const [suggestion, setSuggestion] = useState<string | null>(null);
+  const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
 
   const caretInfo = useObservable(behaviorTracker.caretObservable);
 
@@ -39,14 +41,27 @@ export default function Hint() {
       .pipe(
         map((s) => s.data),
         filter((s) => s.type === "text-suggestion"),
-        map((s) => s.data),
       )
-      .subscribe((text) => {
+      .subscribe((suggestion) => {
         if (siteDisabled) {
           return;
         }
-        console.log("[loom] suggestion", text);
-        setSuggestion(text);
+        console.log("[loom] suggestion", suggestion);
+        setSuggestion(suggestion);
+
+        supabase
+          .from("suggestions")
+          .update({
+            status: "displayed",
+            displayed_at: new Date(),
+          })
+          .eq("id", suggestion.id)
+          .select()
+          .then(({ error }) => {
+            if (error) {
+              console.error("[loom] failed to update suggestion status", error);
+            }
+          });
       });
 
     return () => {
@@ -75,21 +90,49 @@ export default function Hint() {
 
   useKeyboardListener(
     "keydown",
-    (e) => {
-      if (!show) {
-        return;
-      }
-      if (e.key === "Tab" && lastTargetEl.current && suggestion) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        insertSuggestionAtCaret(lastTargetEl.current, suggestion);
-        setSuggestion(null);
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        setSuggestion(null);
-      }
-    },
+    useCallback(
+      async (e) => {
+        if (!show) {
+          return;
+        }
+        if (e.key === "Tab" && lastTargetEl.current && suggestion) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          console.log("[loom] accepting suggestion", suggestion);
+          insertSuggestionAtCaret(lastTargetEl.current, suggestion.data);
+          setSuggestion(null);
+
+          const { error } = await supabase
+            .from("suggestions")
+            .update({
+              status: "accepted",
+              accepted_at: new Date(),
+            })
+            .eq("id", suggestion?.id)
+            .select();
+          if (error) {
+            console.error("[loom] failed to update suggestion status", error);
+          }
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          setSuggestion(null);
+
+          const { error } = await supabase
+            .from("suggestions")
+            .update({
+              status: "rejected",
+              rejected_at: new Date(),
+            })
+            .eq("id", suggestion?.id)
+            .select();
+          if (error) {
+            console.error("[loom] failed to update suggestion status", error);
+          }
+        }
+      },
+      [show, suggestion],
+    ),
     {
       capture: true,
     },
@@ -98,13 +141,13 @@ export default function Hint() {
   return (
     <>
       <GhostTextInline
-        suggestion={suggestion}
+        suggestion={suggestion?.data ?? null}
         caretInfo={caretInfo ?? null}
         show={showInline}
         onSuggestionAccepted={handleSuggestionAccepted}
       />
       <GhostTextBubble
-        suggestion={suggestion}
+        suggestion={suggestion?.data ?? null}
         caretInfo={caretInfo ?? null}
         show={showBubble}
       />

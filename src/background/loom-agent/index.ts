@@ -41,8 +41,6 @@ class LoomAgent {
         }),
         debounceTime(500),
         switchMap((message) => {
-          console.log("[loom] message", message);
-
           if (message.data.type !== "text-event") {
             return EMPTY;
           }

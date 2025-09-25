@@ -11,7 +11,7 @@ class BehaviorTracker {
     this.caretObservable = createCaretObservable().pipe(share());
 
     this.caretObservable.subscribe((info) => {
-      console.log("[loom] caret-event", info);
+      // console.log("[loom] caret-event", info);
       const id = uuid();
       if (info) {
         const textContext = this.buildTextContext(info);
