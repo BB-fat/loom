@@ -15,14 +15,11 @@ function App() {
   // 全局开关
   const [globalEnabled, setGlobalEnabled] = useWXTStorage(
     loomAgentEnabled,
-    true as boolean,
+    true,
   );
 
   // 当前站点禁用设置
-  const [disabledList, setDisabledList] = useWXTStorage(
-    disabledSites,
-    [] as string[],
-  );
+  const [disabledList, setDisabledList] = useWXTStorage(disabledSites, []);
   const [currentHost, setCurrentHost] = useState<string>("");
 
   // 已接受建议计数
@@ -171,6 +168,10 @@ function App() {
               }
             />
           </div>
+        </div>
+        <div className="text-[8px] text-slate-500 leading-relaxed mt-2 ml-3">
+          <div>内测期间，为优化体验，我们只会统计您使用本功能的时间和次数</div>
+          <div>不会收集您的任何上下文和预测内容</div>
         </div>
 
         <div className="fixed inset-x-0 bottom-0 w-full px-3 pb-3 pt-4 flex items-center justify-between gap-3">
