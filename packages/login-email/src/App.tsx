@@ -2,11 +2,9 @@ import React from 'react'
 
 type AppProps = {
   token?: string
-  bgUrl?: string
-  logoUrl?: string
 }
 
-export default function App({ token, bgUrl, logoUrl }: AppProps) {
+export default function App({ token }: AppProps) {
   return (
     <div
       style={{
@@ -16,7 +14,7 @@ export default function App({ token, bgUrl, logoUrl }: AppProps) {
         padding: '28px 53px',
         display: 'flex',
         flexDirection: 'column',
-        backgroundImage: bgUrl ? `url(${bgUrl})` : undefined,
+        background: 'linear-gradient(135deg, rgba(79, 70, 229, 0.15) 0%, rgba(59, 130, 246, 0.18) 50%, rgba(139, 92, 246, 0.22) 100%)',
         backgroundSize: 'cover',
         backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat',
@@ -84,16 +82,11 @@ export default function App({ token, bgUrl, logoUrl }: AppProps) {
         <span style={{ display: 'block' }}>© 2025 Loom AI Browser Extension. 保留所有权利</span>
         <span style={{ display: 'block' }}>此为系统自动发送邮件，请勿直接回复</span>
       </div>
-
-      {logoUrl ? (
-        <img
+      {/* <img
           alt="Loom Logo"
-          src={logoUrl}
+          src={"https://uaopxqczsqnalkdkzeob.supabase.co/storage/v1/object/public/Public/imgs/logo.svg"}
           style={{ position: 'absolute', top: 0, right: 0, zIndex: 10 }}
-        />
-      ) : null}
+        /> */}
     </div>
   )
 }
-
-

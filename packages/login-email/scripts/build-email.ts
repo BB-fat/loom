@@ -5,31 +5,15 @@
   - Embed images as data URLs if provided
   - Output to dist/email.html
 */
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { writeFileSync, mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import React from 'react'
 import { renderToString } from 'react-dom/server'
 import EmailApp from '../src/App'
 
-function toDataUrl(filePath: string | undefined): string | undefined {
-  if (!filePath) return undefined
-  try {
-    const abs = resolve(process.cwd(), filePath)
-    const buf = readFileSync(abs)
-    const ext = abs.split('.').pop()?.toLowerCase()
-    const mime = ext === 'svg' ? 'image/svg+xml' : ext === 'png' ? 'image/png' : 'application/octet-stream'
-    const b64 = buf.toString('base64')
-    return `data:${mime};base64,${b64}`
-  } catch {
-    return undefined
-  }
-}
-
 const token = process.env.TOKEN || '{{ .Token }}'
-const bgUrl = toDataUrl('src/assets/bg.svg')
-const logoUrl = toDataUrl('src/assets/logo.svg')
 
-const appHtml = renderToString(React.createElement(EmailApp, { token, bgUrl, logoUrl }))
+const appHtml = renderToString(React.createElement(EmailApp, { token }))
 
 const html = `<!doctype html>
 <html>
