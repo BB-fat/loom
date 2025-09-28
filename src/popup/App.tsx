@@ -171,7 +171,7 @@ function App() {
         </div>
         <div className="text-[8px] text-slate-500 leading-relaxed mt-2 ml-3">
           <div>内测期间，为优化体验，我们只会统计您使用本功能的时间和次数</div>
-          <div>不会收集您的任何上下文和预测内容</div>
+          <div>不会存储您的任何隐私数据</div>
         </div>
 
         <div className="fixed inset-x-0 bottom-0 w-full px-3 pb-3 pt-4 flex items-center justify-between gap-3">
