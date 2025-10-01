@@ -65,6 +65,12 @@ export function createCaretObservable(): Observable<CaretInfo | null> {
 }
 
 function getFocusedEditableElement(): EditableElement | null {
+  // Disable functionality in iframe context
+  if (window.self !== window.top) {
+    console.warn("[loom] in iframe, disable caret detection");
+    return null;
+  }
+
   const active = (document.activeElement || null) as HTMLElement | null;
   if (!active) return null;
 
@@ -122,7 +128,9 @@ function computeCaretInfo(isComposing: boolean): CaretInfo | null {
     lineHeight = getLineHeight(input);
   } else {
     rect = getCaretRectForContentEditable(element);
-    const sel = window.getSelection();
+    // Get the correct window object for the element (may be in an iframe)
+    const ownerWindow = element.ownerDocument?.defaultView || window;
+    const sel = ownerWindow.getSelection();
     if (sel && sel.rangeCount > 0) {
       const range = sel.getRangeAt(0);
       const text = range.toString();
@@ -135,10 +143,12 @@ function computeCaretInfo(isComposing: boolean): CaretInfo | null {
     lineHeight = getLineHeight(element);
   }
 
+  // Get the correct window object for scroll position
+  const ownerWindow = element.ownerDocument?.defaultView || window;
   const pageRect = rect
     ? {
-        left: rect.left + window.scrollX,
-        top: rect.top + window.scrollY,
+        left: rect.left + ownerWindow.scrollX,
+        top: rect.top + ownerWindow.scrollY,
         width: rect.width,
         height: rect.height,
       }
@@ -228,7 +238,9 @@ function getLineHeight(element: HTMLElement): number | undefined {
 function getCaretRectForContentEditable(
   root: HTMLElement,
 ): DOMRect | undefined {
-  const selection = window.getSelection();
+  // Get the correct window object for the element (may be in an iframe)
+  const ownerWindow = root.ownerDocument?.defaultView || window;
+  const selection = ownerWindow.getSelection();
   if (!selection || selection.rangeCount === 0) return undefined;
   const range = selection.getRangeAt(0);
   if (!range) return undefined;

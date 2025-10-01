@@ -106,7 +106,10 @@ class BehaviorTracker {
     };
 
     try {
-      const sel = window.getSelection();
+      // Get the correct window and document for the element (may be in an iframe)
+      const ownerDoc = el.ownerDocument || document;
+      const ownerWindow = ownerDoc.defaultView || window;
+      const sel = ownerWindow.getSelection();
       if (sel && sel.rangeCount > 0) {
         const baseRange = sel.getRangeAt(0);
         const isCollapsed = sel.isCollapsed;
@@ -118,7 +121,7 @@ class BehaviorTracker {
             const offset = sel.focusOffset;
 
             // 计算光标前文本
-            const beforeRange = document.createRange();
+            const beforeRange = ownerDoc.createRange();
             beforeRange.selectNodeContents(el);
             try {
               beforeRange.setEnd(container, offset);
@@ -128,7 +131,7 @@ class BehaviorTracker {
             }
 
             // 计算光标后文本
-            const afterRange = document.createRange();
+            const afterRange = ownerDoc.createRange();
             afterRange.selectNodeContents(el);
             try {
               afterRange.setStart(container, offset);
@@ -139,7 +142,7 @@ class BehaviorTracker {
           } else {
             // 有选中文本时，避免重叠
             // 计算选区开始前的文本
-            const beforeRange = document.createRange();
+            const beforeRange = ownerDoc.createRange();
             beforeRange.selectNodeContents(el);
             try {
               beforeRange.setEnd(
@@ -152,7 +155,7 @@ class BehaviorTracker {
             }
 
             // 计算选区结束后的文本
-            const afterRange = document.createRange();
+            const afterRange = ownerDoc.createRange();
             afterRange.selectNodeContents(el);
             try {
               afterRange.setStart(baseRange.endContainer, baseRange.endOffset);

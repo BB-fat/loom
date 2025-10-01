@@ -31,6 +31,9 @@ class LoomAgent {
 
     this.behaviorObservable
       .pipe(
+        tap((message) => {
+          console.log("[loom] behavior message", message);
+        }),
         filter((message) => {
           if (message.data.type === "text-event") {
             const data = message.data.data;
