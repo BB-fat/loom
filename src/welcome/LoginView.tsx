@@ -136,6 +136,19 @@ export default function LoginView() {
             </div>
           </Form.Item>
         )}
+
+        <Form.Item>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            登录即表示您已阅读并同意我们的{" "}
+            <Typography.Link
+              href="https://ecnm69st746d.feishu.cn/wiki/Syf4w4yS1iHhatk9VijcTei5nmc?from=from_copylink"
+              target="_blank"
+              style={{ fontSize: 12 }}
+            >
+              隐私政策
+            </Typography.Link>
+          </Typography.Text>
+        </Form.Item>
       </Form>
     </Card>
   );
