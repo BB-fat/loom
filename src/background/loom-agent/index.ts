@@ -74,6 +74,8 @@ class LoomAgent {
                 isComposing: behavior.data?.isComposing,
               };
 
+              const behaviors: Behavior[] = behaviorHistory.getLast(20);
+
               const clipboardInfo: ClipboardInfo | undefined = clipboardText
                 ? { text: clipboardText }
                 : undefined;
@@ -85,6 +87,7 @@ class LoomAgent {
                   currentTab: tabs.find((tab) => tab.active)!,
                   tabs,
                 },
+                behaviorHistory: behaviors,
                 clipboard: clipboardInfo,
               };
 

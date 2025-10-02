@@ -161,6 +161,8 @@ export function limitBrowserContext(
     tabInfo: context.tabInfo
       ? limitTabInfo(context.tabInfo, { maxTabs, maxTabStringLength })
       : undefined,
+    // TODO 暂时没想到什么好的办法限制 behaviorHistory 的大小
+    behaviorHistory: context.behaviorHistory,
     clipboard: context.clipboard
       ? limitClipboardInfo(context.clipboard, maxClipboardTextLength)
       : undefined,
