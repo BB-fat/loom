@@ -23,34 +23,49 @@ export const promptTemplate = `你是一个名为Loom的专业的文本预测助
 
 # 上下文信息（按优先级排序）
 {{#if cursorInfo.beforeCursor}}
-## 1. 光标前文本（最高优先级 - 已输入内容）
+## 光标前文本（最高优先级 - 已输入内容）
 \`\`\`
-{{cursorInfo.beforeCursor}}
+{{{cursorInfo.beforeCursor}}}
 \`\`\`
 {{/if}}
 
 {{#if cursorInfo.afterCursor}}
-## 2. 光标后文本（后续上下文）
+## 光标后文本（后续上下文）
 \`\`\`
-{{cursorInfo.afterCursor}}
+{{{cursorInfo.afterCursor}}}
 \`\`\`
 {{/if}}
 
 {{#if cursorInfo.selectedText}}
-## 3. 选中文本（将被替换的内容）
+## 选中文本（将被替换的内容）
 \`\`\`
-{{cursorInfo.selectedText}}
+{{{cursorInfo.selectedText}}}
 \`\`\`
 {{/if}}
 
 {{#if tabInfo.currentTab.title}}
-## 4. 页面标题（环境背景）
-{{tabInfo.currentTab.title}}
+## 页面标题（环境背景）
+{{{tabInfo.currentTab.title}}}
 {{/if}}
 
 {{#if cursorInfo.placeholder}}
-## 5. 占位提示（输入提示）
-{{cursorInfo.placeholder}}
+## 占位提示（输入提示）
+{{{cursorInfo.placeholder}}}
+{{/if}}
+
+{{#if clipboard.text}}
+## 剪贴板中的文本
+\`\`\`
+{{{clipboard.text}}}
+\`\`\`
+{{/if}}
+
+{{#if behaviorHistory.length}}
+# 用户的历史行为
+以下是用户最近的操作记录按时间倒序排列，可以帮助理解用户意图：
+{{#each behaviorHistory}}
+- {{{this}}}
+{{/each}}
 {{/if}}
 
 # 最终指令

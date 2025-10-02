@@ -6,6 +6,7 @@ import Handlebars from "npm:handlebars";
 import { MODEL_NAME, requestLLM$ } from "./llm.ts";
 import { firstValueFrom, fromEvent, takeUntil } from "npm:rxjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { preprocessBrowserContext } from "./preprocess.ts";
 
 console.log("🚀 ~ deno.ts ~ generate-suggestion");
 
@@ -76,11 +77,11 @@ Deno.serve(async (req) => {
       });
     }
 
+    // 预处理浏览器上下文，将一些复杂结构转换成自然语言
+    const preprocessedBrowserContext = preprocessBrowserContext(browserContext);
+
     // 使用 Handlebars 渲染 Prompt
-    const renderedPrompt = compilePrompt({
-      cursorInfo: browserContext.cursorInfo,
-      tabInfo: browserContext.tabInfo,
-    });
+    const renderedPrompt = compilePrompt(preprocessedBrowserContext);
 
     console.log(
       `[generate-suggestion][ctx:${contextId}] prompt length=${renderedPrompt.length}`,
