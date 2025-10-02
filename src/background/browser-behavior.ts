@@ -99,7 +99,12 @@ class BrowserBehaviorTracker {
     );
 
     // 合并所有标签页事件流并共享订阅
-    this.tabEvent$ = merge(tabCreated$, tabClosed$, tabSwitched$).pipe(share());
+    this.tabEvent$ = merge(tabCreated$, tabClosed$, tabSwitched$).pipe(
+      tap((event) => {
+        console.log("[loom] tab-event", event);
+      }),
+      share(),
+    );
   }
 
   /**

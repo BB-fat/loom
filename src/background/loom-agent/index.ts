@@ -1,7 +1,6 @@
-import { ExtMessage, onMessageObservable, sendMessage } from "@/lib/message";
+import { ExtMessage, sendMessage } from "@/lib/message";
 import {
   Observable,
-  share,
   filter,
   debounceTime,
   switchMap,
@@ -18,18 +17,16 @@ import { type Behavior } from "@loom/shared";
 import { disabledSites, loomAgentEnabled } from "@/lib/storage";
 import { invokeEdgeFunction } from "@/lib/supabase";
 import type { BrowserContext, CursorInfo } from "@loom/shared";
+import behaviorHistory from "../behavior-history";
+import { tabBehaviorObservable } from "../tab-behavior-observable";
 
-export type BehaviorObservable = Observable<ExtMessage<"dispatchBehavior">>;
+export type TabBehaviorObservable = Observable<ExtMessage<"dispatchBehavior">>;
 
 class LoomAgent {
   private static instance: LoomAgent;
-  private behaviorObservable: BehaviorObservable;
 
   private constructor() {
-    this.behaviorObservable =
-      onMessageObservable("dispatchBehavior").pipe(share());
-
-    this.behaviorObservable
+    tabBehaviorObservable
       .pipe(
         tap((message) => {
           console.log("[loom] behavior", message.data);
@@ -107,6 +104,9 @@ class LoomAgent {
   ): Observable<Suggestion[]> {
     return new Observable<Suggestion[]>((subscriber) => {
       const abortController = new AbortController();
+
+      const behaviors = behaviorHistory.getLast(10);
+      console.log("[loom] last 10 behaviors", behaviors);
 
       invokeEdgeFunction<{ suggestions: Suggestion[] }>("generate-suggestion", {
         body: {
