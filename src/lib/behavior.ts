@@ -1,5 +1,6 @@
 export type BehaviorTypeMap = {
   "text-event": TextEvent;
+  "input-event": InputEvent;
 };
 
 export type BehaviorType = keyof BehaviorTypeMap;
@@ -10,11 +11,16 @@ export default interface Behavior<T extends BehaviorType = BehaviorType> {
   data?: BehaviorTypeMap[T];
 }
 
-export type BehaviorData = TextEvent;
+export type BehaviorData = TextEvent | InputEvent;
 
 export interface TextEvent {
   textContext?: TextContext;
   isComposing?: boolean;
+}
+
+export interface InputEvent {
+  recentInput?: string;
+  recentDeleted?: string;
 }
 
 export interface TextContext {

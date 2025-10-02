@@ -1,6 +1,6 @@
 import { useKeyboardListener } from "@/hooks/keyboard";
 import { useRef, useState, useEffect, useMemo, useCallback } from "react";
-import behaviorTracker from "@/content/behavior-tracker";
+import tabBehaviorTracker from "@/content/tab-behavior-tracker";
 import { useObservable } from "@/hooks/observable";
 import { filter, map } from "rxjs";
 import { disabledSites } from "@/lib/storage";
@@ -16,7 +16,7 @@ export default function Hint() {
   const lastTargetEl = useRef<HTMLElement | null>(null);
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
 
-  const caretInfo = useObservable(behaviorTracker.caretObservable);
+  const caretInfo = useObservable(tabBehaviorTracker.caretObservable);
 
   const show = !!(suggestion && caretInfo?.element && !caretInfo.isComposing);
 

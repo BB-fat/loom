@@ -2,10 +2,16 @@ import { CaretInfo, createCaretObservable } from "@/lib/caret";
 import Behavior, { TextContext } from "@/lib/behavior";
 import uuid from "@/lib/uuid";
 import { sendMessage } from "@/lib/message";
-import { Observable, share } from "rxjs";
+import { Observable, share, debounceTime, map, pairwise, filter } from "rxjs";
 
-class BehaviorTracker {
-  private static instance: BehaviorTracker;
+interface InputSnapshot {
+  beforeCursor: string;
+  afterCursor: string;
+  selectedText: string;
+}
+
+class TabBehaviorTracker {
+  private static instance: TabBehaviorTracker;
 
   private constructor() {
     this.caretObservable = createCaretObservable().pipe(share());
@@ -26,13 +32,52 @@ class BehaviorTracker {
         this.sendBehavior(behavior);
       }
     });
+
+    // 监听输入事件，计算内容差异
+    // 1. 过滤掉空值和输入法组合状态（isComposing=true）的事件
+    // 2. 用户停止输入 800ms 后才触发计算，避免频繁计算
+    // 3. 配对前后快照，计算差异
+    // 4. 只发送有实际内容变化的事件
+    this.caretObservable
+      .pipe(
+        // 过滤：忽略空值和输入法工作中的事件
+        filter((info) => {
+          if (info === null) return false;
+          // 输入法正在工作时（如输入拼音阶段），不处理事件
+          if (info.isComposing) return false;
+          return true;
+        }),
+        // 防抖：用户停止输入 800ms 后才触发
+        debounceTime(800),
+        // 创建内容快照
+        map((info) => this.createInputSnapshot(info!)),
+        // 配对前后两个快照
+        pairwise(),
+        // 计算内容差异
+        map(([prev, curr]) => this.computeInputDiff(prev, curr)),
+        // 过滤：只保留有实际变化的事件
+        filter((diff) => {
+          const hasInput = !!diff.recentInput && diff.recentInput.length > 0;
+          const hasDeleted =
+            !!diff.recentDeleted && diff.recentDeleted.length > 0;
+          return hasInput || hasDeleted;
+        }),
+      )
+      .subscribe((diff) => {
+        const behavior: Behavior = {
+          id: uuid(),
+          type: "input-event",
+          data: diff,
+        };
+        this.sendBehavior(behavior);
+      });
   }
 
-  public static getInstance(): BehaviorTracker {
-    if (!BehaviorTracker.instance) {
-      BehaviorTracker.instance = new BehaviorTracker();
+  public static getInstance(): TabBehaviorTracker {
+    if (!TabBehaviorTracker.instance) {
+      TabBehaviorTracker.instance = new TabBehaviorTracker();
     }
-    return BehaviorTracker.instance;
+    return TabBehaviorTracker.instance;
   }
 
   public readonly caretObservable: Observable<CaretInfo | null>;
@@ -173,11 +218,137 @@ class BehaviorTracker {
     return { beforeCursor, afterCursor, selectedText, placeholder };
   }
 
+  private createInputSnapshot(info: CaretInfo): InputSnapshot {
+    const textContext = this.buildTextContext(info);
+    return {
+      beforeCursor: textContext.beforeCursor || "",
+      afterCursor: textContext.afterCursor || "",
+      selectedText: textContext.selectedText || "",
+    };
+  }
+
+  private computeInputDiff(
+    prev: InputSnapshot,
+    curr: InputSnapshot,
+  ): { recentInput?: string; recentDeleted?: string } {
+    const prevContent =
+      prev.beforeCursor + prev.selectedText + prev.afterCursor;
+    const currContent =
+      curr.beforeCursor + curr.selectedText + curr.afterCursor;
+
+    if (prevContent === currContent) {
+      return {};
+    }
+
+    // 计算新增和删除的内容
+    const result: { recentInput?: string; recentDeleted?: string } = {};
+
+    if (currContent.length > prevContent.length) {
+      // 有新增内容
+      const added = this.findAddedText(prevContent, currContent);
+      if (added) result.recentInput = added;
+    } else if (currContent.length < prevContent.length) {
+      // 有删除内容
+      const deleted = this.findDeletedText(prevContent, currContent);
+      if (deleted) result.recentDeleted = deleted;
+    } else {
+      // 长度相同但内容不同，可能是替换操作
+      const { added, deleted } = this.findReplacedText(
+        prevContent,
+        currContent,
+      );
+      if (added) result.recentInput = added;
+      if (deleted) result.recentDeleted = deleted;
+    }
+
+    return result;
+  }
+
+  private findAddedText(prev: string, curr: string): string | undefined {
+    // 找到最长公共前缀和后缀
+    let prefixLen = 0;
+    while (
+      prefixLen < prev.length &&
+      prefixLen < curr.length &&
+      prev[prefixLen] === curr[prefixLen]
+    ) {
+      prefixLen++;
+    }
+
+    let suffixLen = 0;
+    while (
+      suffixLen < prev.length - prefixLen &&
+      suffixLen < curr.length - prefixLen &&
+      prev[prev.length - 1 - suffixLen] === curr[curr.length - 1 - suffixLen]
+    ) {
+      suffixLen++;
+    }
+
+    const added = curr.slice(prefixLen, curr.length - suffixLen);
+    return added || undefined;
+  }
+
+  private findDeletedText(prev: string, curr: string): string | undefined {
+    // 找到最长公共前缀和后缀
+    let prefixLen = 0;
+    while (
+      prefixLen < prev.length &&
+      prefixLen < curr.length &&
+      prev[prefixLen] === curr[prefixLen]
+    ) {
+      prefixLen++;
+    }
+
+    let suffixLen = 0;
+    while (
+      suffixLen < prev.length - prefixLen &&
+      suffixLen < curr.length - prefixLen &&
+      prev[prev.length - 1 - suffixLen] === curr[curr.length - 1 - suffixLen]
+    ) {
+      suffixLen++;
+    }
+
+    const deleted = prev.slice(prefixLen, prev.length - suffixLen);
+    return deleted || undefined;
+  }
+
+  private findReplacedText(
+    prev: string,
+    curr: string,
+  ): { added?: string; deleted?: string } {
+    // 找到最长公共前缀和后缀
+    let prefixLen = 0;
+    while (
+      prefixLen < prev.length &&
+      prefixLen < curr.length &&
+      prev[prefixLen] === curr[prefixLen]
+    ) {
+      prefixLen++;
+    }
+
+    let suffixLen = 0;
+    while (
+      suffixLen < prev.length - prefixLen &&
+      suffixLen < curr.length - prefixLen &&
+      prev[prev.length - 1 - suffixLen] === curr[curr.length - 1 - suffixLen]
+    ) {
+      suffixLen++;
+    }
+
+    const deleted = prev.slice(prefixLen, prev.length - suffixLen);
+    const added = curr.slice(prefixLen, curr.length - suffixLen);
+
+    return {
+      added: added || undefined,
+      deleted: deleted || undefined,
+    };
+  }
+
   private sendBehavior(behavior: Behavior) {
     sendMessage("dispatchBehavior", behavior);
   }
 }
 
-const behaviorTracker = BehaviorTracker.getInstance();
+const tabBehaviorTracker = TabBehaviorTracker.getInstance();
 
-export default behaviorTracker;
+export default tabBehaviorTracker;

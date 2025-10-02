@@ -1,7 +1,7 @@
 import { ContentScriptContext } from "wxt/utils/content-script-context";
 import ReactDOM from "react-dom/client";
 import Hint from "./Hint";
-import "./behavior-tracker";
+import "./tab-behavior-tracker";
 
 export default async function main(ctx: ContentScriptContext) {
   console.log("[loom] Content script loaded.");

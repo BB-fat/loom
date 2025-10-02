@@ -32,7 +32,7 @@ class LoomAgent {
     this.behaviorObservable
       .pipe(
         tap((message) => {
-          console.log("[loom] behavior message", message);
+          console.log("[loom] behavior", message.data);
         }),
         filter((message) => {
           if (message.data.type === "text-event") {
