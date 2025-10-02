@@ -2,9 +2,21 @@ import { ContentScriptContext } from "wxt/utils/content-script-context";
 import ReactDOM from "react-dom/client";
 import Hint from "./Hint";
 import "./tab-behavior";
+import { onMessage } from "@/lib/message";
 
 export default async function main(ctx: ContentScriptContext) {
   console.log("[loom] Content script loaded.");
+
+  // 监听来自 background 的剪贴板读取请求
+  onMessage("getClipboardText", async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      return text;
+    } catch (error) {
+      console.error("[loom] Failed to read clipboard:", error);
+      return undefined;
+    }
+  });
 
   const ghostText = await createShadowRootUi(ctx, {
     name: "ghost-text",

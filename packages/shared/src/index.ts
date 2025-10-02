@@ -3,7 +3,12 @@ export * from "./suggestion.ts";
 export * from "./browser.ts";
 export * from "./behavior.ts";
 
-import type { BrowserContext, CursorInfo, TabInfo } from "./browser-context.ts";
+import type {
+  BrowserContext,
+  CursorInfo,
+  TabInfo,
+  ClipboardInfo,
+} from "./browser-context.ts";
 import type { Browser } from "./browser.ts";
 
 function truncateFromStart(text: string, maxLength: number): string {
@@ -89,6 +94,22 @@ function limitTabInfo(
   };
 }
 
+/**
+ * 限制 ClipboardInfo 中的数据大小
+ * - text: 限制剪贴板文本长度
+ */
+function limitClipboardInfo(
+  clipboardInfo: ClipboardInfo,
+  maxLength: number = 300,
+): ClipboardInfo {
+  return {
+    text:
+      typeof clipboardInfo.text === "string"
+        ? truncateFromStart(clipboardInfo.text, maxLength)
+        : clipboardInfo.text,
+  };
+}
+
 export interface LimitBrowserContextOptions {
   /**
    * CursorInfo 中字符串字段的最大长度
@@ -105,6 +126,11 @@ export interface LimitBrowserContextOptions {
    * @default 100
    */
   maxTabStringLength?: number;
+  /**
+   * ClipboardInfo 中剪贴板文本的最大长度
+   * @default 300
+   */
+  maxClipboardTextLength?: number;
 }
 
 /**
@@ -124,6 +150,7 @@ export function limitBrowserContext(
     maxCursorStringLength = 200,
     maxTabs = 20,
     maxTabStringLength = 100,
+    maxClipboardTextLength = 300,
   } = options;
 
   return {
@@ -133,6 +160,9 @@ export function limitBrowserContext(
       : undefined,
     tabInfo: context.tabInfo
       ? limitTabInfo(context.tabInfo, { maxTabs, maxTabStringLength })
+      : undefined,
+    clipboard: context.clipboard
+      ? limitClipboardInfo(context.clipboard, maxClipboardTextLength)
       : undefined,
   };
 }

@@ -10,13 +10,14 @@ import {
   catchError,
   from,
   map,
+  forkJoin,
 } from "rxjs";
 import uuid from "@/lib/uuid";
 import { Suggestion, limitBrowserContext } from "@loom/shared";
 import { type Behavior } from "@loom/shared";
 import { disabledSites, loomAgentEnabled } from "@/lib/storage";
 import { invokeEdgeFunction } from "@/lib/supabase";
-import type { BrowserContext, CursorInfo } from "@loom/shared";
+import type { BrowserContext, ClipboardInfo, CursorInfo } from "@loom/shared";
 import behaviorHistory from "../behavior-history";
 import { tabBehaviorObservable } from "../tab-behavior-observable";
 
@@ -55,19 +56,27 @@ class LoomAgent {
             return EMPTY;
           }
 
-          // 先检查全局开关，其次检查站点禁用
-          return from(this.isGloballyEnabled()).pipe(
-            filter((enabled) => enabled),
-            switchMap(() => from(this.isCurrentSiteDisabled(tabId))),
-            filter((isDisabled) => !isDisabled),
-            switchMap(() =>
-              from(browser.tabs.query({ currentWindow: true, frozen: false })),
+          // 并行检查全局开关、站点禁用状态和查询标签页
+          return forkJoin({
+            enabled: from(this.isGloballyEnabled()),
+            siteDisabled: from(this.isCurrentSiteDisabled(tabId)),
+            tabs: from(
+              browser.tabs.query({ currentWindow: true, frozen: false }),
             ),
-            map((tabs) => {
+            clipboardText: from(
+              sendMessage("getClipboardText", undefined, tabId),
+            ),
+          }).pipe(
+            filter(({ enabled, siteDisabled }) => enabled && !siteDisabled),
+            map(({ tabs, clipboardText }) => {
               const cursorInfo: CursorInfo = {
                 ...behavior.data?.textContext,
                 isComposing: behavior.data?.isComposing,
               };
+
+              const clipboardInfo: ClipboardInfo | undefined = clipboardText
+                ? { text: clipboardText }
+                : undefined;
 
               const browserContext: BrowserContext = {
                 id: uuid(),
@@ -76,6 +85,7 @@ class LoomAgent {
                   currentTab: tabs.find((tab) => tab.active)!,
                   tabs,
                 },
+                clipboard: clipboardInfo,
               };
 
               // 限制 BrowserContext 中各个字段的大小

@@ -7,7 +7,7 @@ export default defineConfig({
   srcDir: "src",
   manifest: {
     name: "Loom",
-    permissions: ["storage", "tabs"],
+    permissions: ["storage", "tabs", "clipboardRead"],
   },
   vite: () => ({
     plugins: [tailwindcss()],

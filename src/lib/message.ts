@@ -11,6 +11,8 @@ interface ProtocolMap {
   dispatchBehavior: (behavior: Behavior) => void;
 
   dispatchSuggestion: (suggestion: Suggestion) => void;
+
+  getClipboardText: () => string | undefined;
 }
 
 export const { sendMessage, onMessage } =
