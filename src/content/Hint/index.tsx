@@ -8,9 +8,10 @@ import useWXTStorage from "@/hooks/use-wxt-storage";
 import { isAtEnd, insertSuggestionAtCaret } from "./utils";
 import GhostTextInline from "./GhostText";
 import GhostTextBubble from "./TextBubble";
-import { onMessageObservable } from "@/lib/message";
+import { onMessageObservable, sendMessage } from "@/lib/message";
 import supabase from "@/lib/supabase";
-import { Suggestion } from "@loom/shared";
+import { Suggestion, Behavior } from "@loom/shared";
+import uuid from "@/lib/uuid";
 
 export default function Hint() {
   const lastTargetEl = useRef<HTMLElement | null>(null);
@@ -102,6 +103,17 @@ export default function Hint() {
           insertSuggestionAtCaret(lastTargetEl.current, suggestion.data);
           setSuggestion(null);
 
+          // 上报接受建议事件
+          const acceptBehavior: Behavior = {
+            id: uuid(),
+            type: "suggestion-event",
+            data: {
+              operation: "accepted",
+              suggestion,
+            },
+          };
+          sendMessage("dispatchBehavior", acceptBehavior);
+
           const { error } = await supabase
             .from("suggestions")
             .update({
@@ -117,6 +129,17 @@ export default function Hint() {
           e.preventDefault();
           e.stopImmediatePropagation();
           setSuggestion(null);
+
+          // 上报拒绝建议事件
+          const rejectBehavior: Behavior = {
+            id: uuid(),
+            type: "suggestion-event",
+            data: {
+              operation: "rejected",
+              suggestion,
+            },
+          };
+          sendMessage("dispatchBehavior", rejectBehavior);
 
           const { error } = await supabase
             .from("suggestions")
