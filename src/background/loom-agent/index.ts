@@ -48,7 +48,7 @@ class LoomAgent {
             return EMPTY;
           }
 
-          const behavior: Behavior<"text-event"> = message.data;
+          const behavior = message.data as Behavior<"text-event">;
           if (behavior.data?.isComposing) {
             return EMPTY;
           }
