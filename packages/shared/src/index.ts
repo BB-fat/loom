@@ -1,6 +1,7 @@
 export * from "./browser-context.ts";
 export * from "./suggestion.ts";
 export * from "./browser.ts";
+export * from "./behavior.ts";
 
 import type { BrowserContext, CursorInfo, TabInfo } from "./browser-context.ts";
 import type { Browser } from "./browser.ts";

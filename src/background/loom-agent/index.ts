@@ -14,7 +14,7 @@ import {
 } from "rxjs";
 import uuid from "@/lib/uuid";
 import { Suggestion, limitBrowserContext } from "@loom/shared";
-import type Behavior from "@/lib/behavior";
+import { type Behavior } from "@loom/shared";
 import { disabledSites, loomAgentEnabled } from "@/lib/storage";
 import { invokeEdgeFunction } from "@/lib/supabase";
 import type { BrowserContext, CursorInfo } from "@loom/shared";

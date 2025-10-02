@@ -1,3 +1,5 @@
+import type { Browser } from "./browser.ts";
+
 export interface BrowserContext {
   id: string;
   cursorInfo?: CursorInfo;

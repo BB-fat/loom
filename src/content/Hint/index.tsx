@@ -1,6 +1,6 @@
 import { useKeyboardListener } from "@/hooks/keyboard";
 import { useRef, useState, useEffect, useMemo, useCallback } from "react";
-import tabBehaviorTracker from "@/content/tab-behavior-tracker";
+import tabBehaviorTracker from "@/content/tab-behavior";
 import { useObservable } from "@/hooks/observable";
 import { filter, map } from "rxjs";
 import { disabledSites } from "@/lib/storage";

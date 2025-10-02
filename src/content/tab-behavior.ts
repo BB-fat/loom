@@ -1,5 +1,5 @@
 import { CaretInfo, createCaretObservable } from "@/lib/caret";
-import Behavior, { TextContext } from "@/lib/behavior";
+import { Behavior, TextContext } from "@loom/shared";
 import uuid from "@/lib/uuid";
 import { sendMessage } from "@/lib/message";
 import { Observable, share, debounceTime, map, pairwise, filter } from "rxjs";
