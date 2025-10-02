@@ -1,7 +1,9 @@
 export * from "./browser-context.ts";
 export * from "./suggestion.ts";
+export * from "./browser.ts";
 
-import type { CursorInfo } from "./browser-context.ts";
+import type { BrowserContext, CursorInfo, TabInfo } from "./browser-context.ts";
+import type { Browser } from "./browser.ts";
 
 function truncateFromStart(text: string, maxLength: number): string {
   if (text.length <= maxLength) return text;
@@ -43,4 +45,93 @@ export function limitCursorInfoStrings(
   };
 
   return limited;
+}
+
+/**
+ * 限制 Tab 对象中 string 字段的最大长度
+ */
+function limitTabStrings(
+  tab: Browser.tabs.Tab,
+  maxLength: number = 100,
+): Browser.tabs.Tab {
+  return {
+    ...tab,
+    title:
+      typeof tab.title === "string"
+        ? truncateFromStart(tab.title, maxLength)
+        : tab.title,
+    url:
+      typeof tab.url === "string"
+        ? truncateFromStart(tab.url, maxLength)
+        : tab.url,
+  };
+}
+
+/**
+ * 限制 TabInfo 中的数据大小
+ * - tabs: 限制标签页数量
+ * - 每个 tab 的字符串字段也会被限制
+ */
+function limitTabInfo(
+  tabInfo: TabInfo,
+  options: { maxTabs?: number; maxTabStringLength?: number } = {},
+): TabInfo {
+  const { maxTabs = 20, maxTabStringLength = 100 } = options;
+
+  const limitedTabs = tabInfo.tabs
+    .slice(0, maxTabs)
+    .map((tab) => limitTabStrings(tab, maxTabStringLength));
+
+  return {
+    currentTab: limitTabStrings(tabInfo.currentTab, maxTabStringLength),
+    tabs: limitedTabs,
+  };
+}
+
+export interface LimitBrowserContextOptions {
+  /**
+   * CursorInfo 中字符串字段的最大长度
+   * @default 200
+   */
+  maxCursorStringLength?: number;
+  /**
+   * TabInfo 中最多保留的标签页数量
+   * @default 20
+   */
+  maxTabs?: number;
+  /**
+   * Tab 对象中字符串字段的最大长度（title, url 等）
+   * @default 100
+   */
+  maxTabStringLength?: number;
+}
+
+/**
+ * 限制 BrowserContext 中各个字段的大小，防止数据过大
+ *
+ * 适用于 background script 和 edge function，确保传输的数据量在合理范围内
+ *
+ * @param context - 原始的 BrowserContext
+ * @param options - 限制选项
+ * @returns 限制后的 BrowserContext
+ */
+export function limitBrowserContext(
+  context: BrowserContext,
+  options: LimitBrowserContextOptions = {},
+): BrowserContext {
+  const {
+    maxCursorStringLength = 200,
+    maxTabs = 20,
+    maxTabStringLength = 100,
+  } = options;
+
+  return {
+    ...context,
+    cursorInfo: context.cursorInfo
+      ? limitCursorInfoStrings(context.cursorInfo, maxCursorStringLength)
+      : undefined,
+    tabInfo: context.tabInfo
+      ? limitTabInfo(context.tabInfo, { maxTabs, maxTabStringLength })
+      : undefined,
+  };
 }

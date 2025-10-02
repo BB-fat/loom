@@ -13,7 +13,7 @@ import {
   map,
 } from "rxjs";
 import uuid from "@/lib/uuid";
-import { Suggestion, limitCursorInfoStrings } from "@loom/shared";
+import { Suggestion, limitBrowserContext } from "@loom/shared";
 import type Behavior from "@/lib/behavior";
 import { disabledSites, loomAgentEnabled } from "@/lib/storage";
 import { invokeEdgeFunction } from "@/lib/supabase";
@@ -67,11 +67,10 @@ class LoomAgent {
               from(browser.tabs.query({ currentWindow: true, frozen: false })),
             ),
             map((tabs) => {
-              let cursorInfo: CursorInfo = {
+              const cursorInfo: CursorInfo = {
                 ...behavior.data?.textContext,
                 isComposing: behavior.data?.isComposing,
               };
-              cursorInfo = limitCursorInfoStrings(cursorInfo);
 
               const browserContext: BrowserContext = {
                 id: uuid(),
@@ -81,7 +80,9 @@ class LoomAgent {
                   tabs,
                 },
               };
-              return browserContext;
+
+              // 限制 BrowserContext 中各个字段的大小
+              return limitBrowserContext(browserContext);
             }),
             switchMap((context) => this.generateSuggestions(context)),
             timeout(10000),

@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import type { BrowserContext, Suggestion, SuggestionRecord } from "@loom/shared";
+import { limitBrowserContext } from "@loom/shared";
 import { promptTemplate } from "./prompt.ts";
 import Handlebars from "npm:handlebars";
 import { MODEL_NAME, requestLLM$ } from "./llm.ts";
@@ -38,7 +39,11 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    const { browserContext }: { browserContext: BrowserContext } = body;
+    let { browserContext }: { browserContext: BrowserContext } = body;
+
+    // 限制 BrowserContext 中各个字段的大小，防止数据过大
+    // 这是一个双重保护，即使 client 没有限制也能在 server 端限制
+    browserContext = limitBrowserContext(browserContext);
 
     const contextId = browserContext?.id;
     const startAt = Date.now();
