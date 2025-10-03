@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import type { BrowserContext, Suggestion, SuggestionRecord } from "@loom/shared";
+import type { BrowserContext, Suggestion, SuggestionSchema } from "@loom/shared";
 import { limitBrowserContext } from "@loom/shared";
 import { promptTemplate } from "./prompt.ts";
 import Handlebars from "npm:handlebars";
@@ -126,7 +126,7 @@ Deno.serve(async (req) => {
     }
 
     // 这里先将 suggestion 入库，靠数据库生成 id
-    const {data, error} = await supabase.from("suggestions").insert([<SuggestionRecord>{
+    const {data, error} = await supabase.from("suggestions").insert([<SuggestionSchema>{
       user_id: user.id,
       type: "text-suggestion",
       status: "created",
