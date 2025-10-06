@@ -1,5 +1,6 @@
 import supabase from "@/lib/supabase";
 import { Session } from "@supabase/supabase-js";
+import { createUserProfileObservable } from "@/lib/user-profile";
 
 export function useSession() {
   const [session, setSession] = useState<Session | null>(null);
@@ -19,4 +20,14 @@ export function useSession() {
   }, []);
 
   return session;
+}
+
+export function useUserProfile() {
+  const session = useSession();
+  const userId = session?.user?.id;
+  const userProfile$ = useMemo(
+    () => createUserProfileObservable(userId),
+    [userId],
+  );
+  return useObservable(userProfile$, null);
 }
