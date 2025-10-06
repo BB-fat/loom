@@ -56,7 +56,7 @@ coverage/
 
 # Temporary folders
 tmp/
-temp/
+.temp/
 
 # Browser extension build artifacts
 *.zip
