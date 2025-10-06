@@ -24,7 +24,7 @@ export interface InvitationCodeSchema {
   created_at: Date;
   used_at: Date | null;
   used_by: string | null;
-  status: string;
+  status: InvitationCodeStatus;
   expires_at: Date | null;
   code: string;
 }
