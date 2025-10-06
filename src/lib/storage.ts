@@ -19,15 +19,33 @@ export const isFirstLaunch = storage.defineItem<boolean>(
 
 export class LocalStorage {
   private prefix: string;
+  // 缓存已创建的 storage items，避免重复创建
+  private itemCache: Map<string, ReturnType<typeof storage.defineItem<string>>>;
+
   constructor(prefix?: string) {
     this.prefix = prefix ?? "";
+    this.itemCache = new Map();
+  }
+
+  /**
+   * 获取或创建缓存的 storage item
+   */
+  private getStorageItem(key: string) {
+    const fullKey = `local:${this.prefix}.${key}`;
+
+    if (!this.itemCache.has(fullKey)) {
+      const item = storage.defineItem<string>(fullKey as `local:${string}`, {
+        fallback: "",
+      });
+      this.itemCache.set(fullKey, item);
+    }
+
+    return this.itemCache.get(fullKey)!;
   }
 
   async getItem(key: string): Promise<string | null> {
     try {
-      const item = storage.defineItem<string>(`local:${this.prefix}.${key}`, {
-        fallback: "",
-      });
+      const item = this.getStorageItem(key);
       const value = await item.getValue();
       return value || null;
     } catch (error) {
@@ -38,9 +56,7 @@ export class LocalStorage {
 
   async setItem(key: string, value: string): Promise<void> {
     try {
-      const item = storage.defineItem<string>(`local:${this.prefix}.${key}`, {
-        fallback: "",
-      });
+      const item = this.getStorageItem(key);
       await item.setValue(value);
     } catch (error) {
       console.error("Failed to set item in storage:", error);
@@ -49,12 +65,17 @@ export class LocalStorage {
 
   async removeItem(key: string): Promise<void> {
     try {
-      const item = storage.defineItem<string>(`local:${this.prefix}.${key}`, {
-        fallback: "",
-      });
+      const item = this.getStorageItem(key);
       await item.setValue("");
     } catch (error) {
       console.error("Failed to remove item from storage:", error);
     }
+  }
+
+  /**
+   * 清空缓存（可选的辅助方法）
+   */
+  clearCache(): void {
+    this.itemCache.clear();
   }
 }
