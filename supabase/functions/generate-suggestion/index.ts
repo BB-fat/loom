@@ -39,6 +39,23 @@ Deno.serve(async (req) => {
       return new Response("Unauthorized", { status: 401 });
     }
 
+    // 4) 验证用户账户状态
+    const { data: userProfile, error: profileError } = await supabase
+      .from("user_profiles")
+      .select("status")
+      .eq("user_id", user.id)
+      .single();
+
+    if (profileError) {
+      console.warn("[generate-suggestion] failed to fetch user profile:", profileError.message);
+      return new Response("Internal Server Error", { status: 500 });
+    }
+
+    if (!userProfile || userProfile.status !== "active") {
+      console.warn(`[generate-suggestion] user ${user.id} status is ${userProfile?.status}, not active`);
+      return new Response("Forbidden", { status: 403 });
+    }
+
     const body = await req.json();
     let { browserContext }: { browserContext: BrowserContext } = body;
 
