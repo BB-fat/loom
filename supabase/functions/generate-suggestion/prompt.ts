@@ -60,13 +60,13 @@ export const promptTemplate = `你是一个名为Loom的专业的文本预测助
 \`\`\`
 {{/if}}
 
-{{#if behaviorHistory.length}}
-# 用户的历史行为
-以下是用户最近的操作记录按时间倒序排列，可以帮助理解用户意图：
-{{#each behaviorHistory}}
-- {{{this}}}
-{{/each}}
-{{/if}}
-
 # 最终指令
 基于以上上下文，预测用户接下来最可能输入的内容片段（仅输出文本或NULL）：`;
+
+// {{#if behaviorHistory.length}}
+// # 用户的历史行为
+// 以下是用户最近的操作记录按时间倒序排列，可以帮助理解用户意图：
+// {{#each behaviorHistory}}
+// - {{{this}}}
+// {{/each}}
+// {{/if}}
