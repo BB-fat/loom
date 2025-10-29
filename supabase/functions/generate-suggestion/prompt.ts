@@ -53,15 +53,15 @@ export const promptTemplate = `你是一个名为Loom的专业的文本预测助
 {{{cursorInfo.placeholder}}}
 {{/if}}
 
-{{#if clipboard.text}}
-## 剪贴板中的文本
-\`\`\`
-{{{clipboard.text}}}
-\`\`\`
-{{/if}}
-
 # 最终指令
 基于以上上下文，预测用户接下来最可能输入的内容片段（仅输出文本或NULL）：`;
+
+// {{#if clipboard.text}}
+// ## 剪贴板中的文本
+// \`\`\`
+// {{{clipboard.text}}}
+// \`\`\`
+// {{/if}}
 
 // {{#if behaviorHistory.length}}
 // # 用户的历史行为
