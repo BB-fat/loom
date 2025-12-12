@@ -33,7 +33,9 @@ export function useObservable<T>(
     }
 
     const subscription = observable$.subscribe({
-      next: (nextValue) => setValue(nextValue),
+      next: (nextValue) => {
+        setValue(nextValue);
+      },
       error: (error) => {
         console.error("Observable error:", error);
         // Keep the current value on error, don't reset to default

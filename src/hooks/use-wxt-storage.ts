@@ -5,20 +5,21 @@ export default function useWXTStorage<
   TValue,
   TMetadata extends Record<string, unknown> = {},
 >(storage: WxtStorageItem<TValue, TMetadata>, defaultValue?: TValue) {
-  const [value, setValue] = useState<TValue | undefined>(defaultValue);
+  const stableDefault = useRef(defaultValue).current;
+  const [value, setValue] = useState<TValue | undefined>(stableDefault);
 
   useEffect(() => {
     let isMounted = true;
 
     storage.getValue().then((val) => {
       if (isMounted) {
-        setValue(val ?? defaultValue);
+        setValue(val ?? stableDefault);
       }
     });
 
     const unwatch = storage.watch((newValue) => {
       if (isMounted) {
-        setValue(newValue ?? defaultValue);
+        setValue(newValue ?? stableDefault);
       }
     });
 
@@ -26,7 +27,7 @@ export default function useWXTStorage<
       isMounted = false;
       unwatch();
     };
-  }, [storage, defaultValue]);
+  }, [storage, stableDefault]);
 
   const setter = useCallback(
     (nextValue: TValue) => {
