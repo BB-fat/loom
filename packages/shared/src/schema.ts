@@ -35,6 +35,9 @@ export interface UserProfileSchema {
   user_id: string;
   updated_at: Date;
   status: string;
+  user_identity?: string | null;
+  user_identity_enabled?: boolean;
+  user_identity_prompt?: string | null;
 }
 
 export type UserProfileStatus = "pending" | "active" | "disabled";

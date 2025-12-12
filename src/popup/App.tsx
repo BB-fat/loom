@@ -7,6 +7,7 @@ import "./App.css";
 import supabase from "@/lib/supabase";
 import { useSession } from "@/hooks/auth";
 import ThemeProvider from "@/lib/theme";
+import { UserIdentity } from "./UserIdentity";
 
 function App() {
   const session = useSession();
@@ -24,6 +25,9 @@ function App() {
 
   // 已接受建议计数
   const [acceptCount, setAcceptCount] = useState<number | null>(null);
+
+  const userProfile = useUserProfile();
+
   useEffect(() => {
     if (isLoggedIn) {
       supabase
@@ -168,6 +172,13 @@ function App() {
               }
             />
           </div>
+
+          {isLoggedIn && (
+            <UserIdentity
+              userProfile={userProfile}
+              userId={session?.user?.id}
+            />
+          )}
         </div>
         <div className="text-[8px] text-slate-500 leading-relaxed mt-2 ml-3">
           <div>内测期间，为优化体验，我们只会统计您使用本功能的时间和次数</div>

@@ -97,8 +97,33 @@ Deno.serve(async (req) => {
     // 预处理浏览器上下文，将一些复杂结构转换成自然语言
     const preprocessedBrowserContext = preprocessBrowserContext(browserContext);
 
+    // 读取用户的身份提示词（如果已启用）
+    let userIdentityContext: string | null = null;
+    try {
+      const { data: profile } = await supabase
+        .from("user_profiles")
+        .select("user_identity_enabled, user_identity_prompt")
+        .eq("user_id", user.id)
+        .single();
+
+      if (profile?.user_identity_enabled && profile?.user_identity_prompt) {
+        userIdentityContext = profile.user_identity_prompt;
+        console.log(
+          `[generate-suggestion][ctx:${contextId}] using user identity context`,
+        );
+      }
+    } catch (err) {
+      console.warn(
+        `[generate-suggestion][ctx:${contextId}] failed to read user identity context:`,
+        err,
+      );
+    }
+
     // 使用 Handlebars 渲染 Prompt
-    const renderedPrompt = compilePrompt(preprocessedBrowserContext);
+    const renderedPrompt = compilePrompt({
+      ...preprocessedBrowserContext,
+      userIdentityContext,
+    });
 
     console.log(
       `[generate-suggestion][ctx:${contextId}] prompt length=${renderedPrompt.length}`,
