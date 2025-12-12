@@ -4,15 +4,13 @@ import { UserProfileSchema } from "@loom/shared";
 import {
   updateUserIdentity,
   updateUserIdentityEnabled,
-  generateIdentityPrompt,
 } from "@/lib/user-profile";
 
 interface UserIdentityProps {
   userProfile: UserProfileSchema | null;
-  userId: string | undefined;
 }
 
-export function UserIdentity({ userProfile, userId }: UserIdentityProps) {
+export function UserIdentity({ userProfile }: UserIdentityProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [identityInput, setIdentityInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -36,8 +34,6 @@ export function UserIdentity({ userProfile, userId }: UserIdentityProps) {
   }, [userProfile?.user_identity_enabled]);
 
   const handleSaveIdentity = async () => {
-    if (!userId) return;
-
     setIsLoading(true);
     try {
       const trimmedIdentity = identityInput.trim();
@@ -50,15 +46,16 @@ export function UserIdentity({ userProfile, userId }: UserIdentityProps) {
         return;
       }
 
-      const success = await updateUserIdentity(userId, nextIdentity);
+      const updatedProfile = await updateUserIdentity(nextIdentity);
 
-      if (success && nextIdentity) {
+      if (updatedProfile) {
         console.log(
           "[loom] user-identity: save identity success",
           nextIdentity,
         );
-        // TODO 身份内容发生变化时立即刷新 Prompt 缓存
-        // await generateIdentityPrompt(nextIdentity);
+        // Edge function automatically handles prompt generation/regeneration
+      } else {
+        console.error("[loom] user-identity: failed to update identity");
       }
 
       setIsEditing(false);
@@ -70,8 +67,6 @@ export function UserIdentity({ userProfile, userId }: UserIdentityProps) {
   };
 
   const handleToggleEnabled = async (checked: boolean) => {
-    if (!userId) return;
-
     // 如果尝试开启但没有身份，进入编辑模式
     if (checked && !userProfile?.user_identity) {
       setIsEditing(true);
@@ -82,10 +77,12 @@ export function UserIdentity({ userProfile, userId }: UserIdentityProps) {
     setEnabled(checked);
     setIsLoading(true);
     try {
-      const success = await updateUserIdentityEnabled(userId, checked);
-      if (!success) {
+      const updatedProfile = await updateUserIdentityEnabled(checked);
+      if (!updatedProfile) {
+        console.error("[loom] user-identity: failed to update enabled status");
         setEnabled(previous);
       }
+      // Edge function automatically handles prompt generation/clearing
     } catch (error) {
       console.error("Failed to toggle identity feature:", error);
       setEnabled(previous);
@@ -151,7 +148,7 @@ export function UserIdentity({ userProfile, userId }: UserIdentityProps) {
                 onChange={(e) => setIdentityInput(e.target.value)}
                 onPressEnter={handleSaveIdentity}
                 disabled={isLoading}
-                maxLength={20}
+                maxLength={10}
               />
               <div className="flex items-center gap-1 ml-2">
                 <Button

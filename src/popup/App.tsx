@@ -5,7 +5,7 @@ import { Button, Switch, Popconfirm } from "antd";
 import Logo from "@/assets/logo.png";
 import "./App.css";
 import supabase from "@/lib/supabase";
-import { useSession } from "@/hooks/auth";
+import { useSession, useUserProfile } from "@/hooks/auth";
 import ThemeProvider from "@/lib/theme";
 import { UserIdentity } from "./UserIdentity";
 
@@ -173,12 +173,7 @@ function App() {
             />
           </div>
 
-          {isLoggedIn && (
-            <UserIdentity
-              userProfile={userProfile}
-              userId={session?.user?.id}
-            />
-          )}
+          {isLoggedIn && <UserIdentity userProfile={userProfile} />}
         </div>
         <div className="text-[8px] text-slate-500 leading-relaxed mt-2 ml-3">
           <div>内测期间，为优化体验，我们只会统计您使用本功能的时间和次数</div>

@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import OpenAI from "npm:openai";
 
-console.log("🚀 ~ deno.ts ~ generate-identity-prompt");
+console.log("🚀 ~ generate-identity-prompt (internal function)");
 
 const BASE_URL = "https://openrouter.ai/api/v1";
 const MODEL_NAME = "qwen/qwen3-235b-a22b-2507";
@@ -20,174 +20,90 @@ const identityPromptTemplate = `你是一个AI输入预测引擎的提示词生�
 
 请将以上内容整合为一段自然、连贯的文本，作为AI预测模型的背景知识。总长度不超过200Token。`;
 
-Deno.serve(async (req) => {
+/**
+ * Internal function to generate identity prompt
+ * Called by other edge functions (e.g., update-user-identity)
+ * @param userId - User ID
+ * @param identity - User identity string (max 10 chars)
+ * @returns Generated prompt string
+ * @throws Error if generation fails
+ */
+export async function generateIdentityPrompt(
+  userId: string,
+  identity: string,
+): Promise<string> {
+  const trimmedIdentity = identity.trim().substring(0, 10);
+  const startAt = Date.now();
+
+  console.log(`[generate-identity-prompt] generating prompt for user ${userId}, identity: ${trimmedIdentity}`);
+
+  // 1) 调用 LLM 生成身份提示词
+  let prompt = "";
   try {
-    // 1) 读取并校验 Authorization 头
-    const authHeader = req.headers.get("Authorization") ?? "";
-    if (!authHeader.startsWith("Bearer ")) {
-      console.warn("[generate-identity-prompt] missing or invalid Authorization header");
-      return new Response("Unauthorized", { status: 401 });
+    if (!API_SECRET) {
+      throw new Error("OPENROUTER_API_SECRET is missing");
     }
 
-    // 2) 用请求头中的 Authorization 初始化 supabase 客户端
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } },
+    const client = new OpenAI({
+      apiKey: API_SECRET,
+      baseURL: BASE_URL,
     });
 
-    // 3) 验证 JWT 并拿到用户
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+    const renderedTemplate = identityPromptTemplate.replace(
+      "{identity}",
+      trimmedIdentity,
+    );
 
-    if (authError || !user) {
-      console.warn("[generate-identity-prompt] JWT validation failed:", authError?.message);
-      return new Response("Unauthorized", { status: 401 });
-    }
-
-    // 4) 验证用户账户状态
-    const { data: userProfile, error: profileError } = await supabase
-      .from("user_profiles")
-      .select("status")
-      .eq("user_id", user.id)
-      .single();
-
-    if (profileError) {
-      console.warn("[generate-identity-prompt] failed to fetch user profile:", profileError.message);
-      return new Response("Internal Server Error", { status: 500 });
-    }
-
-    if (!userProfile || userProfile.status !== "active") {
-      console.warn(
-        `[generate-identity-prompt] user ${user.id} status is ${userProfile?.status}, not active`,
-      );
-      return new Response("Forbidden", { status: 403 });
-    }
-
-    // 5) 读取并验证 request body
-    const body = await req.json();
-    const { identity }: { identity?: string } = body;
-
-    if (!identity || typeof identity !== "string" || identity.trim().length === 0) {
-      console.warn("[generate-identity-prompt] invalid identity provided");
-      return new Response(
-        JSON.stringify({ error: "Invalid identity" }),
+    const response = await client.chat.completions.create({
+      model: MODEL_NAME,
+      messages: [
         {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
+          role: "user",
+          content: renderedTemplate,
         },
-      );
-    }
+      ],
+      temperature: 0,
+    });
 
-    const trimmedIdentity = identity.trim().substring(0, 10);
-    const startAt = Date.now();
-
-    console.log(`[generate-identity-prompt] generating prompt for identity: ${trimmedIdentity}`);
-
-    // 6) 调用 LLM 生成身份提示词
-    let prompt = "";
-    try {
-      if (!API_SECRET) {
-        throw new Error("API_SECRET is missing");
+    if (response.choices && response.choices.length > 0) {
+      const message = response.choices[0].message;
+      if (message && message.content) {
+        prompt = String(message.content).trim();
       }
-
-      const client = new OpenAI({
-        apiKey: API_SECRET,
-        baseURL: BASE_URL,
-      });
-
-      const renderedTemplate = identityPromptTemplate.replace(
-        "{identity}",
-        trimmedIdentity,
-      );
-
-      const response = await client.chat.completions.create({
-        model: MODEL_NAME,
-        messages: [
-          {
-            role: "user",
-            content: renderedTemplate,
-          },
-        ],
-        temperature: 0,
-      });
-
-      if (response.choices && response.choices.length > 0) {
-        const message = response.choices[0].message;
-        if (message && message.content) {
-          prompt = String(message.content).trim();
-        }
-      }
-    } catch (err) {
-      const errorMsg = (err as Error)?.message ?? "unknown_error";
-      console.error(`[generate-identity-prompt] LLM request failed: ${errorMsg}`);
-      return new Response(
-        JSON.stringify({ error: "Failed to generate identity prompt" }),
-        {
-          status: 500,
-          headers: { "Content-Type": "application/json" },
-        },
-      );
     }
-
-    if (!prompt) {
-      console.warn("[generate-identity-prompt] empty prompt generated");
-      return new Response(
-        JSON.stringify({ error: "Generated prompt is empty" }),
-        {
-          status: 500,
-          headers: { "Content-Type": "application/json" },
-        },
-      );
-    }
-
-    // 7) 存储生成的提示词到数据库
-    const { error: updateError } = await supabase
-      .from("user_profiles")
-      .update({
-        user_identity_prompt: prompt,
-      })
-      .eq("user_id", user.id);
-
-    if (updateError) {
-      console.error(
-        `[generate-identity-prompt] failed to store prompt: ${updateError.message}`,
-      );
-      return new Response(
-        JSON.stringify({ error: "Failed to store prompt" }),
-        {
-          status: 500,
-          headers: { "Content-Type": "application/json" },
-        },
-      );
-    }
-
-    console.log(
-      `[generate-identity-prompt] success - generated ${prompt.length} chars in ${Date.now() - startAt}ms`,
-    );
-
-    return new Response(
-      JSON.stringify({
-        success: true,
-        prompt_length: prompt.length,
-        generation_duration_ms: Date.now() - startAt,
-      }),
-      {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      },
-    );
-  } catch (error) {
-    const message = (error as Error)?.message ?? "unknown_error";
-    console.error(`[generate-identity-prompt] request failed: ${message}`);
-    return new Response(
-      JSON.stringify({ error: (error as Error).message }),
-      {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      },
-    );
+  } catch (err) {
+    const errorMsg = (err as Error)?.message ?? "unknown_error";
+    console.error(`[generate-identity-prompt] LLM request failed: ${errorMsg}`);
+    throw new Error(`Failed to generate identity prompt: ${errorMsg}`);
   }
-});
+
+  if (!prompt) {
+    console.warn("[generate-identity-prompt] empty prompt generated");
+    throw new Error("Generated prompt is empty");
+  }
+
+  // 2) 使用 service role 存储生成的提示词到数据库
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+  const { error: updateError } = await supabase
+    .from("user_profiles")
+    .update({
+      user_identity_prompt: prompt,
+    })
+    .eq("user_id", userId);
+
+  if (updateError) {
+    console.error(
+      `[generate-identity-prompt] failed to store prompt: ${updateError.message}`,
+    );
+    throw new Error(`Failed to store prompt: ${updateError.message}`);
+  }
+
+  console.log(
+    `[generate-identity-prompt] success - generated ${prompt.length} chars in ${Date.now() - startAt}ms`,
+  );
+
+  return prompt;
+}

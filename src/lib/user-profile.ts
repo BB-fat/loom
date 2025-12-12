@@ -28,76 +28,61 @@ export async function getUserProfile(
   }
 }
 
-export async function updateUserIdentity(
-  userId: string,
-  identity: string | null,
-): Promise<boolean> {
+/**
+ * Update user identity settings via update-user-identity edge function
+ * @param params - Object containing identity and/or enabled parameters
+ * @returns Updated user profile or null if failed
+ */
+export async function updateUserIdentitySettings(params: {
+  identity?: string | null;
+  enabled?: boolean;
+}): Promise<UserProfileSchema | null> {
   try {
-    const { error } = await supabase
-      .from("user_profiles")
-      .update({ user_identity: identity })
-      .eq("user_id", userId);
-
-    if (error) {
-      console.error("[loom] user-profile: update identity error", error);
-      return false;
-    }
-
-    return true;
-  } catch (err) {
-    console.error("[loom] user-profile: update identity exception", err);
-    return false;
-  }
-}
-
-export async function updateUserIdentityEnabled(
-  userId: string,
-  enabled: boolean,
-): Promise<boolean> {
-  try {
-    const { error } = await supabase
-      .from("user_profiles")
-      .update({ user_identity_enabled: enabled })
-      .eq("user_id", userId);
-
-    if (error) {
-      console.error("[loom] user-profile: update enabled error", error);
-      return false;
-    }
-
-    return true;
-  } catch (err) {
-    console.error("[loom] user-profile: update enabled exception", err);
-    return false;
-  }
-}
-
-export async function generateIdentityPrompt(
-  identity: string,
-): Promise<boolean> {
-  try {
-    const { error, status } = await invokeEdgeFunction(
-      "generate-identity-prompt",
-      { body: { identity } },
-    );
+    const { data, error, status } = await invokeEdgeFunction<{
+      success: boolean;
+      profile: UserProfileSchema;
+    }>("update-user-identity", { body: params });
 
     if (error) {
       console.error(
-        "[loom] user-profile: generate-identity-prompt failed",
+        "[loom] user-profile: update-user-identity failed",
         status,
         error,
       );
-      return false;
+      return null;
     }
 
-    return true;
+    if (data?.profile) {
+      return data.profile as UserProfileSchema;
+    }
+
+    return null;
   } catch (err) {
-    console.error(
-      "[loom] user-profile: generate-identity-prompt exception",
-      err,
-    );
-    return false;
+    console.error("[loom] user-profile: update-user-identity exception", err);
+    return null;
   }
+}
+
+/**
+ * Update user identity only
+ * @param identity - User identity string (max 10 chars) or null to clear
+ * @returns Updated user profile or null if failed
+ */
+export async function updateUserIdentity(
+  identity: string | null,
+): Promise<UserProfileSchema | null> {
+  return updateUserIdentitySettings({ identity });
+}
+
+/**
+ * Update user identity enabled status only
+ * @param enabled - Whether to enable identity-based predictions
+ * @returns Updated user profile or null if failed
+ */
+export async function updateUserIdentityEnabled(
+  enabled: boolean,
+): Promise<UserProfileSchema | null> {
+  return updateUserIdentitySettings({ enabled });
 }
 
 export const createUserProfileObservable = (userId?: string) => {

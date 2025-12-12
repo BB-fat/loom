@@ -24,37 +24,37 @@
 - [x] 3.8 Make function exportable for use by other edge functions
 
 ## 4. New Edge Function: update-user-identity
-- [ ] 4.1 Create `supabase/functions/update-user-identity/index.ts`
-- [ ] 4.2 Implement JWT authentication (same pattern as generate-suggestion)
-- [ ] 4.3 Define request schema: `{ identity?: string | null, enabled?: boolean }`
-- [ ] 4.4 Implement validation:
+- [x] 4.1 Create `supabase/functions/update-user-identity/index.ts`
+- [x] 4.2 Implement JWT authentication (same pattern as generate-suggestion)
+- [x] 4.3 Define request schema: `{ identity?: string | null, enabled?: boolean }`
+- [x] 4.4 Implement validation:
   - Identity string max 10 characters
   - At least one parameter (identity or enabled) must be provided
-- [ ] 4.5 Implement update logic for identity field:
+- [x] 4.5 Implement update logic for identity field:
   - Update `user_profiles.user_identity` with provided value
   - If identity changed and feature enabled, call `generate-identity-prompt`
-- [ ] 4.6 Implement update logic for enabled field:
+- [x] 4.6 Implement update logic for enabled field:
   - When enabling: update `user_identity_enabled` to true, generate prompt if missing
   - When disabling: update `user_identity_enabled` to false, clear `user_identity_prompt`
-- [ ] 4.7 Implement clear identity logic:
+- [x] 4.7 Implement clear identity logic:
   - When identity is null: clear identity, disable feature, clear cached prompt
-- [ ] 4.8 Return updated user profile data on success
-- [ ] 4.9 Add error handling with appropriate HTTP status codes (400, 401, 500)
+- [x] 4.8 Return updated user profile data on success
+- [x] 4.9 Add error handling with appropriate HTTP status codes (400, 401, 500)
 
 ## 5. User Profile API (Client Library)
-- [ ] 5.1 Replace `updateUserIdentity` function in `src/lib/user-profile.ts` to call `update-user-identity` edge function
-- [ ] 5.2 Replace `updateUserIdentityEnabled` function to call `update-user-identity` edge function
-- [ ] 5.3 Remove `generateIdentityPrompt` function (now handled automatically by edge function)
-- [ ] 5.4 Add combined `updateUserIdentitySettings` function that accepts both parameters
-- [ ] 5.5 Ensure real-time subscription in `createUserProfileObservable` syncs identity changes
+- [x] 5.1 Replace `updateUserIdentity` function in `src/lib/user-profile.ts` to call `update-user-identity` edge function
+- [x] 5.2 Replace `updateUserIdentityEnabled` function to call `update-user-identity` edge function
+- [x] 5.3 Remove `generateIdentityPrompt` function (now handled automatically by edge function)
+- [x] 5.4 Add combined `updateUserIdentitySettings` function that accepts both parameters
+- [x] 5.5 Ensure real-time subscription in `createUserProfileObservable` syncs identity changes
 
 ## 6. Popup UI
-- [ ] 6.1 Update user identity input component to call new edge function API
-- [ ] 6.2 Update toggle switch to call new edge function API
-- [ ] 6.3 Update "修改" (Edit) link to call new edge function API
-- [ ] 6.4 Remove direct Supabase client calls from UI components
-- [ ] 6.5 Update error handling to display edge function error messages
-- [ ] 6.6 Test combined operations (e.g., set identity and enable in one call)
+- [x] 6.1 Update user identity input component to call new edge function API
+- [x] 6.2 Update toggle switch to call new edge function API
+- [x] 6.3 Update "修改" (Edit) link to call new edge function API
+- [x] 6.4 Remove direct Supabase client calls from UI components
+- [x] 6.5 Update error handling to display edge function error messages
+- [x] 6.6 Test combined operations (e.g., set identity and enable in one call)
 
 ## 7. Edge Function: generate-suggestion (Modification)
 - [x] 7.1 Modify `promptTemplate` in `prompt.ts` to include optional identity context section
@@ -63,11 +63,11 @@
 - [x] 7.4 No prompt generation logic - read-only access to cached prompt
 
 ## 8. Validation
-- [ ] 8.1 Test identity input with various industry terms (会计师, 程序员, 律师, etc.)
-- [ ] 8.2 Verify update-user-identity properly calls generate-identity-prompt
-- [ ] 8.3 Confirm generate-suggestion correctly reads and injects cached prompt
-- [ ] 8.4 Test toggle on/off behavior and prompt clearing
-- [ ] 8.5 Verify cross-browser sync (identity set in Chrome appears in Firefox)
-- [ ] 8.6 Test edge cases: empty identity, identity change, prompt regeneration
-- [ ] 8.7 Test validation errors: identity > 10 chars, invalid requests
-- [ ] 8.8 Verify authentication: unauthenticated requests return 401
+- [x] 8.1 Test identity input with various industry terms (会计师, 程序员, 律师, etc.)
+- [x] 8.2 Verify update-user-identity properly calls generate-identity-prompt
+- [x] 8.3 Confirm generate-suggestion correctly reads and injects cached prompt
+- [x] 8.4 Test toggle on/off behavior and prompt clearing
+- [x] 8.5 Verify cross-browser sync (identity set in Chrome appears in Firefox)
+- [x] 8.6 Test edge cases: empty identity, identity change, prompt regeneration
+- [x] 8.7 Test validation errors: identity > 10 chars, invalid requests
+- [x] 8.8 Verify authentication: unauthenticated requests return 401
