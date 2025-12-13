@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { generateIdentityPrompt } from "../generate-identity-prompt/index.ts";
+import { generateIdentityPrompt } from "./generateIdentityPrompt.ts";
 
 console.log("🚀 ~ update-user-identity");
 
@@ -226,56 +226,24 @@ Deno.serve(async (req) => {
 
     console.log(`[update-user-identity][${requestId}] database update successful`);
 
-    // 如果需要生成 prompt，调用内部函数
+    // 如果需要生成 prompt，在后台异步执行（不阻塞响应）
     if (shouldGeneratePrompt && !shouldClearPrompt) {
       const finalIdentity = updates.user_identity ?? userProfile.user_identity;
-      try {
-        console.log(`[update-user-identity][${requestId}] calling generate-identity-prompt for identity: "${finalIdentity}"`);
-        const promptStartTime = Date.now();
-        
-        await generateIdentityPrompt(user.id, finalIdentity);
-        
-        const promptDuration = Date.now() - promptStartTime;
-        console.log(`[update-user-identity][${requestId}] prompt generation completed in ${promptDuration}ms`);
-        
-        // 重新读取更新后的 profile（包含生成的 prompt）
-        console.log(`[update-user-identity][${requestId}] fetching refreshed profile with generated prompt`);
-        const { data: refreshedProfile } = await supabaseService
-          .from("user_profiles")
-          .select("*")
-          .eq("user_id", user.id)
-          .single();
-        
-        if (refreshedProfile) {
-          const totalDuration = Date.now() - startTime;
-          console.log(`[update-user-identity][${requestId}] success with prompt generation, total duration: ${totalDuration}ms`);
-          return new Response(
-            JSON.stringify({ success: true, profile: refreshedProfile }),
-            {
-              status: 200,
-              headers: { "Content-Type": "application/json" },
-            },
-          );
-        }
-      } catch (err) {
-        const errorMsg = (err as Error)?.message ?? "unknown_error";
-        console.error(`[update-user-identity][${requestId}] prompt generation failed:`, {
-          error: errorMsg,
-          identity: finalIdentity,
+      console.log(`[update-user-identity][${requestId}] scheduling async prompt generation for identity: "${finalIdentity}"`);
+      
+      // 异步执行 prompt 生成，不等待完成
+      generateIdentityPrompt(user.id, finalIdentity)
+        .then(() => {
+          const promptDuration = Date.now() - startTime;
+          console.log(`[update-user-identity][${requestId}] async prompt generation completed in ${promptDuration}ms`);
+        })
+        .catch((err) => {
+          const errorMsg = (err as Error)?.message ?? "unknown_error";
+          console.error(`[update-user-identity][${requestId}] async prompt generation failed:`, {
+            error: errorMsg,
+            identity: finalIdentity,
+          });
         });
-        // 即使 prompt 生成失败，基本的身份更新已经成功，返回部分成功
-        return new Response(
-          JSON.stringify({ 
-            success: true, 
-            profile: updatedProfile,
-            warning: "Identity updated but prompt generation failed" 
-          }),
-          {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          },
-        );
-      }
     }
 
     const totalDuration = Date.now() - startTime;

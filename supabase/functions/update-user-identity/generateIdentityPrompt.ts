@@ -1,8 +1,5 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import OpenAI from "npm:openai";
-
-console.log("🚀 ~ generate-identity-prompt (internal function)");
 
 const BASE_URL = "https://openrouter.ai/api/v1";
 const MODEL_NAME = "qwen/qwen3-235b-a22b-2507";
@@ -22,7 +19,7 @@ const identityPromptTemplate = `你是一个AI输入预测引擎的提示词生�
 
 /**
  * Internal function to generate identity prompt
- * Called by other edge functions (e.g., update-user-identity)
+ * Called by update-user-identity
  * @param userId - User ID
  * @param identity - User identity string (max 10 chars)
  * @returns Generated prompt string
