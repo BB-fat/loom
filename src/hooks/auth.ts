@@ -24,12 +24,17 @@ export function useSession() {
   return session;
 }
 
-export function useUserProfile() {
+/**
+ * Hook to get user profile with optional caching
+ * @param useCache - Whether to use cached profile (default: true)
+ * @returns User profile or null
+ */
+export function useUserProfile(useCache: boolean = true) {
   const session = useSession();
   const userId = session?.user?.id;
   const userProfile$ = useMemo(
-    () => createUserProfileObservable(userId),
-    [userId],
+    () => createUserProfileObservable(userId, useCache),
+    [userId, useCache],
   );
   return useObservable(userProfile$, null);
 }

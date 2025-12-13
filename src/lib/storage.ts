@@ -1,4 +1,5 @@
 import { storage } from "#imports";
+import { UserProfileSchema } from "@loom/shared";
 
 // 新增：禁用建议的站点黑名单，存储 hostname 列表
 export const disabledSites = storage.defineItem<string[]>(
@@ -15,6 +16,12 @@ export const loomAgentEnabled = storage.defineItem<boolean>(
 export const isFirstLaunch = storage.defineItem<boolean>(
   "local:isFirstLaunch",
   { fallback: true },
+);
+
+// 缓存的用户 profile，用于快速加载
+export const cachedUserProfile = storage.defineItem<UserProfileSchema | null>(
+  "local:cachedUserProfile",
+  { fallback: null },
 );
 
 export class LocalStorage {
