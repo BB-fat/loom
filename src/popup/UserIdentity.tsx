@@ -95,20 +95,12 @@ export function UserIdentity({ userProfile }: UserIdentityProps) {
 
   return (
     <>
-      <div className="h-px bg-slate-900/5 my-3" />
+      <div className="h-px bg-slate-900/5 my-2" />
 
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-center justify-between h-5">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-700">身份模式</span>
-            {hasIdentity && (
-              <span className="text-[10px] text-slate-400 font-normal">
-                {enabled ? "已启用" : "已停用"}
-              </span>
-            )}
-          </div>
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-3 h-6">
+          <span className="font-bold">身份模式</span>
           <Switch
-            size="small"
             checked={enabled}
             onChange={handleToggleEnabled}
             disabled={isLoading}
@@ -147,14 +139,23 @@ export function UserIdentity({ userProfile }: UserIdentityProps) {
                 value={identityInput}
                 onChange={(e) => setIdentityInput(e.target.value)}
                 onPressEnter={handleSaveIdentity}
+                onBlur={handleSaveIdentity}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    e.stopPropagation();
+                    setIsEditing(false);
+                    setIdentityInput(userProfile?.user_identity || "");
+                  }
+                }}
                 disabled={isLoading}
                 maxLength={10}
               />
-              <div className="flex items-center gap-1 ml-2">
+              <div className="flex items-center ml-2">
                 <Button
                   type="text"
                   size="small"
                   className="!w-6 !h-6 !min-w-0 flex items-center justify-center text-blue-600 hover:bg-blue-50 rounded"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={(e) => {
                     e.stopPropagation();
                     handleSaveIdentity();
@@ -162,19 +163,6 @@ export function UserIdentity({ userProfile }: UserIdentityProps) {
                   loading={isLoading}
                 >
                   ✓
-                </Button>
-                <Button
-                  type="text"
-                  size="small"
-                  className="!w-6 !h-6 !min-w-0 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setIsEditing(false);
-                    setIdentityInput(userProfile?.user_identity || "");
-                  }}
-                  disabled={isLoading}
-                >
-                  ✕
                 </Button>
               </div>
             </div>
