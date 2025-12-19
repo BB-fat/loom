@@ -13,6 +13,13 @@ interface ProtocolMap {
   dispatchSuggestion: (suggestion: Suggestion) => void;
 
   getClipboardText: () => string | undefined;
+
+  // Developer mode messages
+  toggleDevMode: () => boolean;
+  getDevModeStatus: () => boolean;
+
+  // Case viewer messages
+  openCaseViewer: () => void;
 }
 
 export const { sendMessage, onMessage } =

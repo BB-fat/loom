@@ -20,6 +20,7 @@ import { invokeEdgeFunction } from "@/lib/supabase";
 import type { BrowserContext, ClipboardInfo, CursorInfo } from "@loom/shared";
 import behaviorHistory from "../behavior-history";
 import { tabBehaviorObservable } from "../tab-behavior-observable";
+import { caseCollector } from "../case-collector";
 
 export type TabBehaviorObservable = Observable<ExtMessage<"dispatchBehavior">>;
 
@@ -117,6 +118,7 @@ class LoomAgent {
   ): Observable<Suggestion[]> {
     return new Observable<Suggestion[]>((subscriber) => {
       const abortController = new AbortController();
+      const startTime = Date.now();
 
       const behaviors = behaviorHistory.getLast(10);
       console.log("[loom] last 10 behaviors", behaviors);
@@ -128,11 +130,23 @@ class LoomAgent {
         signal: abortController.signal,
       })
         .then((response) => {
+          const duration = Date.now() - startTime;
           const suggestions = response.data?.suggestions ?? [];
+
+          // Collect success case
+          caseCollector.collectSuccess(context, suggestions, duration);
+
           subscriber.next(suggestions);
           subscriber.complete();
         })
         .catch((error) => {
+          const duration = Date.now() - startTime;
+
+          // Collect failure case
+          const errorMessage =
+            error instanceof Error ? error.message : String(error);
+          caseCollector.collectFailure(context, duration, errorMessage);
+
           subscriber.error(error);
         });
 

@@ -3,6 +3,7 @@ export * from "./suggestion.ts";
 export * from "./browser.ts";
 export * from "./behavior.ts";
 export * from "./schema.ts";
+export * from "./case.ts";
 
 import type {
   BrowserContext,

@@ -1,8 +1,12 @@
 import "./loom-agent";
 import { isFirstLaunch } from "@/lib/storage";
+import { initDevModeHandlers } from "./dev-mode-handlers";
 
 export default async function main() {
   console.log("[loom-background] Background script loaded.");
+
+  // Initialize dev mode message handlers
+  initDevModeHandlers();
 
   // 检查是否首次启动
   const firstLaunch = await isFirstLaunch.getValue();

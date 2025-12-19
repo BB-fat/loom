@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import useWXTStorage from "@/hooks/use-wxt-storage";
-import { disabledSites, loomAgentEnabled } from "@/lib/storage";
+import { disabledSites, loomAgentEnabled, devModeEnabled } from "@/lib/storage";
 import { Popconfirm } from "antd";
 import { Switch, Button } from "@/components";
 import Logo from "@/assets/logo.png";
@@ -9,6 +9,8 @@ import supabase from "@/lib/supabase";
 import { useSession, useUserProfile } from "@/hooks/auth";
 import ThemeProvider from "@/lib/theme";
 import { UserIdentity } from "./UserIdentity";
+import { sendMessage } from "@/lib/message";
+import "./dev-mode-keyboard";
 
 function App() {
   const session = useSession();
@@ -26,6 +28,9 @@ function App() {
 
   // 已接受建议计数
   const [acceptCount, setAcceptCount] = useState<number | null>(null);
+
+  // Developer mode state
+  const [devMode] = useWXTStorage(devModeEnabled, false);
 
   const userProfile = useUserProfile();
 
@@ -68,7 +73,7 @@ function App() {
 
   return (
     <ThemeProvider>
-      <div className="min-h-screen flex flex-col px-3 py-2 pb-24 text-slate-900 text-xs">
+      <div className="min-h-screen flex flex-col px-3 py-2 pb-16 text-slate-900 text-xs">
         <div className="w-full flex items-center font-extrabold text-sm text-white justify-between">
           <img
             src={Logo}
@@ -175,12 +180,33 @@ function App() {
 
           {isLoggedIn && <UserIdentity userProfile={userProfile} />}
         </div>
+
         <div className="text-[8px] text-slate-500 leading-relaxed mt-2 ml-3">
           <div>内测期间，为优化体验，我们只会统计您使用本功能的时间和次数</div>
           <div>不会存储您的任何隐私数据</div>
         </div>
 
-        <div className="fixed inset-x-0 bottom-0 w-full px-3 pb-3 pt-4 flex items-center justify-between gap-3">
+        {/* Developer Mode: Case Viewer Button */}
+        {devMode && (
+          <div className="rounded-3xl border border-blue-900/20 bg-blue-50/70 backdrop-blur-md pl-4 pr-3 py-3 mt-2">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-col">
+                <span className="font-bold text-blue-900">开发者工具</span>
+              </div>
+              <Button
+                variant="primary"
+                size="small"
+                onClick={async () => {
+                  await sendMessage("openCaseViewer", undefined);
+                }}
+              >
+                案例查看器
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <div className="fixed inset-x-0 bottom-0 w-full px-3 pb-3 flex items-center justify-between gap-3">
           <Button
             variant="primary"
             onClick={async () => {

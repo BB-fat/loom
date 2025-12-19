@@ -24,6 +24,12 @@ export const cachedUserProfile = storage.defineItem<UserProfileSchema | null>(
   { fallback: null },
 );
 
+// Developer mode toggle for case collection
+export const devModeEnabled = storage.defineItem<boolean>(
+  "local:devModeEnabled",
+  { fallback: false },
+);
+
 export class LocalStorage {
   private prefix: string;
   // 缓存已创建的 storage items，避免重复创建
