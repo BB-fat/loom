@@ -19,16 +19,21 @@ export function CaseList({
 }: CaseListProps) {
   const formatTime = (timestamp: number) => {
     const date = new Date(timestamp);
-    return date.toLocaleTimeString("en-US", {
+    return date.toLocaleTimeString(undefined, {
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
+      hour12: false,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
   };
 
   const formatFullTime = (timestamp: number) => {
     const date = new Date(timestamp);
-    return date.toLocaleString("en-US");
+    return date.toLocaleString(undefined, {
+      hour12: false,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
   };
 
   const getPreviewText = (caseData: SuggestionCase) => {
