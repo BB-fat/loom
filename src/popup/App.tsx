@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import useWXTStorage from "@/hooks/use-wxt-storage";
 import { disabledSites, loomAgentEnabled } from "@/lib/storage";
-import { Button, Switch, Popconfirm } from "antd";
+import { Button, Popconfirm } from "antd";
+import { Switch } from "@/components";
 import Logo from "@/assets/logo.png";
 import "./App.css";
 import supabase from "@/lib/supabase";

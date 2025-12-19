@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { Input, Switch, Button, InputRef } from "antd";
+import { Input, Button, InputRef } from "antd";
+import { Switch } from "@/components";
 import { UserProfileSchema } from "@loom/shared";
 import {
   updateUserIdentity,
