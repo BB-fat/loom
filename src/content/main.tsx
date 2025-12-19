@@ -3,8 +3,14 @@ import ReactDOM from "react-dom/client";
 import Hint from "./Hint";
 import "./tab-behavior";
 import { onMessage } from "@/lib/message";
+import { shouldEnableContentScript } from "@/lib/extension-page-detection";
 
 export default async function main(ctx: ContentScriptContext) {
+  if (!shouldEnableContentScript()) {
+    console.log("[loom] Content script disabled on extension internal page");
+    return;
+  }
+
   console.log("[loom] Content script loaded.");
 
   // 监听来自 background 的剪贴板读取请求

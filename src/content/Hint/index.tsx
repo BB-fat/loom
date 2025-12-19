@@ -12,6 +12,7 @@ import { onMessageObservable, sendMessage } from "@/lib/message";
 import supabase from "@/lib/supabase";
 import { Suggestion, Behavior } from "@loom/shared";
 import uuid from "@/lib/uuid";
+import { isExtensionInternalPage } from "@/lib/extension-page-detection";
 
 export default function Hint() {
   const lastTargetEl = useRef<HTMLElement | null>(null);
@@ -25,6 +26,11 @@ export default function Hint() {
   const [disabledList] = useWXTStorage(disabledSites, [] as string[]);
 
   const siteDisabled = useMemo(() => {
+    if (isExtensionInternalPage()) {
+      return true;
+    }
+
+    // 原有的站点禁用逻辑
     const host = window.location.hostname;
     return disabledList?.includes(host) ?? false;
   }, [disabledList]);
