@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { Input, Button, InputRef } from "antd";
-import { Switch } from "@/components";
+import { Input, InputRef } from "antd";
+import { Switch, Button } from "@/components";
 import { UserProfileSchema } from "@loom/shared";
 import {
   updateUserIdentity,
@@ -153,9 +153,9 @@ export function UserIdentity({ userProfile }: UserIdentityProps) {
               />
               <div className="flex items-center ml-2">
                 <Button
-                  type="text"
+                  variant="secondary"
                   size="small"
-                  className="!w-6 !h-6 !min-w-0 flex items-center justify-center text-blue-600 hover:bg-blue-50 rounded"
+                  className="!w-6 !h-6 !min-w-0 flex items-center justify-center text-blue-600 hover:bg-blue-50 rounded !p-0 !bg-transparent !border-0"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={(e) => {
                     e.stopPropagation();

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import useWXTStorage from "@/hooks/use-wxt-storage";
 import { disabledSites, loomAgentEnabled } from "@/lib/storage";
-import { Button, Popconfirm } from "antd";
-import { Switch } from "@/components";
+import { Popconfirm } from "antd";
+import { Switch, Button } from "@/components";
 import Logo from "@/assets/logo.png";
 import "./App.css";
 import supabase from "@/lib/supabase";
@@ -103,14 +103,13 @@ function App() {
                 }
               }}
             >
-              <Button danger shape="round" size="small">
+              <Button variant="danger" size="small">
                 退出登录
               </Button>
             </Popconfirm>
           ) : (
             <Button
-              type="primary"
-              shape="round"
+              variant="primary"
               size="small"
               onClick={async () => {
                 const url = browser.runtime.getURL("/welcome.html");
@@ -183,8 +182,7 @@ function App() {
 
         <div className="fixed inset-x-0 bottom-0 w-full px-3 pb-3 pt-4 flex items-center justify-between gap-3">
           <Button
-            className="h-9 px-4 text-xs shadow-md !text-white !border-0 !bg-[linear-gradient(135deg,_#7c3aed_0%,_#6d28d9_50%,_#4f46e5_100%)] hover:!opacity-95"
-            style={{ borderRadius: "9999px" }}
+            variant="primary"
             onClick={async () => {
               const url = browser.runtime.getURL("/welcome.html");
               await browser.tabs.create({ url });
@@ -193,8 +191,7 @@ function App() {
             欢迎页
           </Button>
           <Button
-            className="rounded-full h-9 px-4 text-xs"
-            type="default"
+            variant="secondary"
             style={{ background: "rgba(255,255,255,0.5)" }}
             onClick={async () => {
               await browser.tabs.create({

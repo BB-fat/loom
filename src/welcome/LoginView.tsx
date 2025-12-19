@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, Card, Form, Input, Typography, message } from "antd";
+import { Card, Form, Input, Typography, message } from "antd";
+import { Button } from "@/components";
 import supabase from "@/lib/supabase";
 import type { OTPRef } from "antd/es/input/OTP";
 
@@ -94,7 +95,7 @@ export default function LoginView() {
         {!codeSent && (
           <Form.Item>
             <Button
-              size="large"
+              size="default"
               onClick={handleGetCode}
               disabled={countdown > 0}
             >
@@ -125,7 +126,7 @@ export default function LoginView() {
               <Form.Item shouldUpdate noStyle>
                 {() => (
                   <Button
-                    size="large"
+                    size="default"
                     onClick={handleGetCode}
                     disabled={countdown > 0}
                   >
