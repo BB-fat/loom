@@ -23,6 +23,7 @@ class DevModeKeyboardListener {
     const modifierKey = isMac ? event.metaKey : event.ctrlKey;
 
     if (modifierKey && event.shiftKey && event.key.toLowerCase() === "d") {
+      event.stopPropagation();
       event.preventDefault();
       this.handlePress();
     }

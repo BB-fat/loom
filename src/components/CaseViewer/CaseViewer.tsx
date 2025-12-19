@@ -25,16 +25,16 @@ export default function CaseViewer() {
   const [clearAllDialogOpen, setClearAllDialogOpen] = useState(false);
 
   // Load cases and stats
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     const loadedCases = await caseStore.getCases(filters);
     const loadedStats = await caseStore.getStats();
     setCases(loadedCases);
     setStats(loadedStats);
-  };
+  }, [filters]);
 
   useEffect(() => {
     loadData();
-  }, [filters]);
+  }, [loadData]);
 
   const selectedCase = cases.find((c) => c.id === selectedCaseId) || null;
 
