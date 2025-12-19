@@ -13,6 +13,10 @@ Use `@/openspec/AGENTS.md` to learn:
 - Spec format and conventions
 - Project structure and guidelines
 
+When implementing UI:
+- Follow the design guidelines in `DESIGN_SPEC.md`
+- Use only Tailwind CSS for styling
+
 Keep this managed block so 'openspec update' can refresh the instructions.
 
 <!-- OPENSPEC:END -->

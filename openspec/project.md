@@ -6,7 +6,7 @@ Loom is an AI-powered browser extension that provides intelligent text completio
 ## Tech Stack
 - **Framework**: React 19 with TypeScript 5.8
 - **Extension Framework**: WXT (Web eXtension Toolkit) 0.20
-- **Styling**: Tailwind CSS 4 + Ant Design 5
+- **Styling**: Tailwind CSS 4 (See [DESIGN_SPEC.md](../DESIGN_SPEC.md) for UI guidelines)
 - **State Management**: RxJS 7.8 (reactive Observable streams)
 - **Backend**: Supabase (PostgreSQL, Auth, Edge Functions)
 - **Build Tools**: Vite (via WXT), pnpm (monorepo)
@@ -19,6 +19,7 @@ Loom is an AI-powered browser extension that provides intelligent text completio
 - **Components**: PascalCase (`GhostText`, `TextBubble`, `Hint`)
 - **Functions/Variables**: camelCase (`useWXTStorage`, `limitBrowserContext`)
 - **Files**: lowercase with dashes for utilities, PascalCase for React components
+- **Styling**: Pure Tailwind CSS 4, following [DESIGN_SPEC.md](../DESIGN_SPEC.md)
 - **Formatting**: Prettier enforced via ESLint integration
 - **Unused variables**: Prefix with `_` to suppress warnings
 - **TypeScript**: Strict mode, no implicit `any`
