@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import useWXTStorage from "@/hooks/use-wxt-storage";
 import { disabledSites, loomAgentEnabled, devModeEnabled } from "@/lib/storage";
 import { Popconfirm } from "antd";
-import { Switch, Button } from "@/components";
+import { Switch, Button, Popover } from "@/components";
 import Logo from "@/assets/logo.png";
 import "./App.css";
 import supabase from "@/lib/supabase";
@@ -31,6 +31,9 @@ function App() {
 
   // Developer mode state
   const [devMode] = useWXTStorage(devModeEnabled, false);
+
+  // Tutorial button hover state
+  const [isTutorialHovered, setIsTutorialHovered] = useState(false);
 
   const userProfile = useUserProfile();
 
@@ -207,15 +210,55 @@ function App() {
         )}
 
         <div className="fixed inset-x-0 bottom-0 w-full px-3 pb-3 flex items-center justify-between gap-3">
-          <Button
-            variant="primary"
-            onClick={async () => {
-              const url = browser.runtime.getURL("/welcome.html");
-              await browser.tabs.create({ url });
-            }}
-          >
-            欢迎页
-          </Button>
+          {isLoggedIn ? (
+            <Popover
+              content={
+                <div className="text-[11px] text-slate-700 leading-relaxed py-0.5">
+                  <div>在你输入内容时 Loom将根据上下文进行预测</div>
+                  <div>
+                    并将预测内容显示为
+                    <span className="text-slate-400">灰色文本</span>或
+                    <span className="text-[#7c3aed] font-bold">气泡</span>
+                  </div>
+                  <div className="mt-1">
+                    此时 按下
+                    <span className="font-bold text-slate-900">Tab</span>键
+                    接受预测；按下
+                    <span className="font-bold text-slate-900">Esc</span>键
+                    拒绝预测
+                  </div>
+                </div>
+              }
+              placement="top"
+              overlayClassName="!px-4 !py-3 !rounded-2xl !bg-white !shadow-2xl !border-slate-50"
+            >
+              <Button
+                variant="primary"
+                className="min-w-[92px]"
+                onMouseEnter={() => setIsTutorialHovered(true)}
+                onMouseLeave={() => setIsTutorialHovered(false)}
+                onClick={async () => {
+                  // TODO: Replace with actual tutorial URL
+                  await browser.tabs.create({
+                    url: "https://tutorial.example.com",
+                  });
+                }}
+              >
+                {isTutorialHovered ? "教程文档" : "如何使用？"}
+              </Button>
+            </Popover>
+          ) : (
+            <Button
+              variant="primary"
+              className="min-w-[88px]"
+              onClick={async () => {
+                const url = browser.runtime.getURL("/welcome.html");
+                await browser.tabs.create({ url });
+              }}
+            >
+              欢迎页
+            </Button>
+          )}
           <Button
             variant="secondary"
             style={{ background: "rgba(255,255,255,0.5)" }}
