@@ -240,7 +240,7 @@ function App() {
                 onClick={async () => {
                   // TODO: Replace with actual tutorial URL
                   await browser.tabs.create({
-                    url: "https://tutorial.example.com",
+                    url: "https://ecnm69st746d.feishu.cn/wiki/AdZawd7NQi0lbSkz9QUcuqPCnzb?from=from_copylink",
                   });
                 }}
               >
