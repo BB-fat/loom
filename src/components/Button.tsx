@@ -39,6 +39,20 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         x: e.clientX - rect.left,
         y: e.clientY - rect.top,
       });
+      // 调用外部传入的 onMouseMove
+      props.onMouseMove?.(e);
+    };
+
+    const handleMouseEnter = (e: React.MouseEvent<HTMLButtonElement>) => {
+      setIsHovering(true);
+      // 调用外部传入的 onMouseEnter
+      props.onMouseEnter?.(e);
+    };
+
+    const handleMouseLeave = (e: React.MouseEvent<HTMLButtonElement>) => {
+      setIsHovering(false);
+      // 调用外部传入的 onMouseLeave
+      props.onMouseLeave?.(e);
     };
 
     const baseStyles =
@@ -72,9 +86,10 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           buttonRef.current = node;
         }}
         type={type}
+        {...props}
         onMouseMove={handleMouseMove}
-        onMouseEnter={() => setIsHovering(true)}
-        onMouseLeave={() => setIsHovering(false)}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
         className={clsx(
           baseStyles,
           variants[variant],
@@ -83,7 +98,6 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           className,
         )}
         disabled={isDisabled}
-        {...props}
       >
         {/* Glow Effect Layer */}
         {!isDisabled && (
