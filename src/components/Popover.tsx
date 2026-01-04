@@ -41,21 +41,33 @@ const Popover: React.FC<PopoverProps> = ({
   const show = () => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
     if (animationTimeoutRef.current) clearTimeout(animationTimeoutRef.current);
-    setIsVisible(true);
+
+    // 设置为 entering 状态并显示
     setAnimationState("entering");
-    animationTimeoutRef.current = setTimeout(() => {
-      setAnimationState("entered");
-    }, 200);
+    setIsVisible(true);
+
+    // 在下一帧应用 entered 状态，触发过渡
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        setAnimationState("entered");
+      });
+    });
   };
 
   const hide = () => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    if (animationTimeoutRef.current) clearTimeout(animationTimeoutRef.current);
+
+    // 短暂延迟后隐藏，桥接层已经防止了鼠标移动时的闪烁
     timeoutRef.current = setTimeout(() => {
       setAnimationState("exiting");
-      animationTimeoutRef.current = setTimeout(() => {
-        setIsVisible(false);
-        setAnimationState("exited");
-      }, 150);
+      // 在下一帧应用退出动画
+      requestAnimationFrame(() => {
+        animationTimeoutRef.current = setTimeout(() => {
+          setIsVisible(false);
+          setAnimationState("exited");
+        }, 150);
+      });
     }, 100);
   };
 
@@ -233,9 +245,20 @@ const Popover: React.FC<PopoverProps> = ({
   };
 
   const handlePopoverMouseEnter = () => {
-    if (trigger === "hover" && timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
+    if (trigger === "hover") {
+      // 清除所有的定时器
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
+      }
+      if (animationTimeoutRef.current) {
+        clearTimeout(animationTimeoutRef.current);
+        animationTimeoutRef.current = null;
+      }
+      // 如果正在退出，重新显示
+      if (animationState === "exiting") {
+        setAnimationState("entered");
+      }
     }
   };
 
@@ -250,9 +273,9 @@ const Popover: React.FC<PopoverProps> = ({
       case "entering":
         return "popover-enter";
       case "entered":
-        return "popover-enter-active";
+        return "popover-enter popover-enter-active";
       case "exiting":
-        return "popover-exit";
+        return "popover-exit popover-exit-active";
       default:
         return "";
     }
@@ -272,6 +295,15 @@ const Popover: React.FC<PopoverProps> = ({
           ref={popoverRef}
           className={clsx(
             "fixed z-[9999] min-w-max max-w-[280px] rounded-lg bg-white/95 backdrop-blur-sm px-3 py-2 shadow-lg border border-slate-900/10",
+            "before:absolute before:content-[''] before:pointer-events-auto",
+            finalPlacement === "top" &&
+              "before:left-0 before:top-full before:w-full before:h-[16px]",
+            finalPlacement === "bottom" &&
+              "before:left-0 before:bottom-full before:w-full before:h-[16px]",
+            finalPlacement === "left" &&
+              "before:top-0 before:left-full before:h-full before:w-[16px]",
+            finalPlacement === "right" &&
+              "before:top-0 before:right-full before:h-full before:w-[16px]",
             getAnimationClass(),
             overlayClassName,
           )}

@@ -244,7 +244,7 @@ function App() {
                   });
                 }}
               >
-                {isTutorialHovered ? "教程文档" : "如何使用？"}
+                {isTutorialHovered ? "教程文档" : "如何使用"}
               </Button>
             </Popover>
           ) : (
