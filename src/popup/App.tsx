@@ -247,16 +247,7 @@ function App() {
               </Button>
             </Popover>
           ) : (
-            <Button
-              variant="primary"
-              className="min-w-[88px]"
-              onClick={async () => {
-                const url = browser.runtime.getURL("/welcome.html");
-                await browser.tabs.create({ url });
-              }}
-            >
-              欢迎页
-            </Button>
+            <div />
           )}
           <Button
             variant="secondary"

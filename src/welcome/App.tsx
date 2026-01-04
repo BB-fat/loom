@@ -33,20 +33,18 @@ function App() {
             />
             <h2 className="text-3xl font-bold text-gray-900">欢迎使用 Loom</h2>
             <p className="mt-2 text-sm text-gray-600">{getStatusMessage()}</p>
-            {!isLoggedIn && (
-              <div className="mt-4 space-y-1.5 text-xs text-gray-500 leading-relaxed px-2">
-                <p className="whitespace-normal">
-                  在你输入内容时，Loom将根据上下文进行预测，并将预测内容显示为
-                  <strong className="font-semibold">灰色文本</strong>或
-                  <strong className="font-semibold">气泡</strong>
-                </p>
-                <p className="whitespace-normal">
-                  按下<strong className="font-semibold">Tab</strong>
-                  键接受预测；按下<strong className="font-semibold">Esc</strong>
-                  键拒绝预测
-                </p>
-              </div>
-            )}
+            <div className="mt-4 space-y-1.5 text-xs text-gray-500 leading-relaxed px-2">
+              <p className="whitespace-normal">
+                在你输入内容时，Loom将根据上下文进行预测，并将预测内容显示为
+                <strong className="font-semibold">灰色文本</strong>或
+                <strong className="font-semibold">气泡</strong>
+              </p>
+              <p className="whitespace-normal">
+                按下<strong className="font-semibold">Tab</strong>
+                键接受预测；按下<strong className="font-semibold">Esc</strong>
+                键拒绝预测
+              </p>
+            </div>
           </div>
           {!isLoggedIn && <LoginView />}
           {isLoadingProfile && (
