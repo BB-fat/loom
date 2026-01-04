@@ -129,7 +129,7 @@ function App() {
           )}
         </div>
 
-        <div className="rounded-3xl border border-slate-900/5 bg-white/70 backdrop-blur-md pl-4 pr-3 py-3 mt-2">
+        <div className="rounded-3xl border border-slate-900/5 bg-white/70 backdrop-blur-md p-3 mt-2">
           <div className="flex items-center justify-between gap-3 h-6">
             <span className="font-bold">启用插件</span>
             <Switch
