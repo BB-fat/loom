@@ -7,6 +7,12 @@ import { Observable } from "rxjs";
 import { Behavior } from "@loom/shared";
 import { Suggestion } from "@loom/shared";
 
+// Flexbar connection status
+export interface FlexbarStatus {
+  enabled: boolean;
+  connected: boolean;
+}
+
 interface ProtocolMap {
   dispatchBehavior: (behavior: Behavior) => void;
 
@@ -20,6 +26,11 @@ interface ProtocolMap {
 
   // Case viewer messages
   openCaseViewer: () => void;
+
+  // Flexbar integration messages
+  getFlexbarStatus: () => FlexbarStatus;
+  acceptSuggestion: (suggestion: Suggestion) => void;
+  clearFlexbarSuggestions: () => void;
 }
 
 export const { sendMessage, onMessage } =

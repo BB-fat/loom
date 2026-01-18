@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import useWXTStorage from "@/hooks/use-wxt-storage";
-import { disabledSites, loomAgentEnabled, devModeEnabled } from "@/lib/storage";
+import {
+  disabledSites,
+  loomAgentEnabled,
+  devModeEnabled,
+  flexbarEnabled,
+} from "@/lib/storage";
 import { Popconfirm } from "antd";
 import { Switch, Button, Popover } from "@/components";
 import Logo from "@/assets/logo.png";
@@ -9,7 +14,7 @@ import supabase from "@/lib/supabase";
 import { useSession, useUserProfile } from "@/hooks/auth";
 import ThemeProvider from "@/lib/theme";
 import { UserIdentity } from "./UserIdentity";
-import { sendMessage } from "@/lib/message";
+import { sendMessage, FlexbarStatus } from "@/lib/message";
 import "./dev-mode-keyboard";
 
 function App() {
@@ -32,10 +37,34 @@ function App() {
   // Developer mode state
   const [devMode] = useWXTStorage(devModeEnabled, false);
 
+  // Flexbar integration state
+  const [flexbarIntegrationEnabled, setFlexbarIntegrationEnabled] =
+    useWXTStorage(flexbarEnabled, false);
+  const [flexbarStatus, setFlexbarStatus] = useState<FlexbarStatus>({
+    enabled: false,
+    connected: false,
+  });
+
   // Tutorial button hover state
   const [isTutorialHovered, setIsTutorialHovered] = useState(false);
 
   const userProfile = useUserProfile();
+
+  // Fetch Flexbar status periodically
+  useEffect(() => {
+    const fetchStatus = async () => {
+      try {
+        const status = await sendMessage("getFlexbarStatus", undefined);
+        setFlexbarStatus(status);
+      } catch (error) {
+        console.error("Failed to get Flexbar status:", error);
+      }
+    };
+
+    fetchStatus();
+    const interval = setInterval(fetchStatus, 2000);
+    return () => clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     if (isLoggedIn) {
@@ -208,6 +237,39 @@ function App() {
             </div>
           </div>
         )}
+
+        {/* Flexbar Integration */}
+        <div className="rounded-3xl border border-slate-900/5 bg-white/70 backdrop-blur-md p-3 mt-2">
+          <div className="flex items-center justify-between gap-3 h-6">
+            <div className="flex flex-col">
+              <span className="font-bold">Flexbar 集成</span>
+              <span className="text-[8px] text-slate-500 mt-[-1.5px]">
+                {flexbarStatus.connected ? "已连接" : "未连接"}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              {flexbarIntegrationEnabled && (
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    flexbarStatus.connected ? "bg-green-500" : "bg-slate-300"
+                  }`}
+                />
+              )}
+              <Switch
+                checked={Boolean(flexbarIntegrationEnabled)}
+                onChange={(checked) => setFlexbarIntegrationEnabled(checked)}
+                style={
+                  flexbarIntegrationEnabled
+                    ? {
+                        background:
+                          "linear-gradient(135deg, #7c3aed 0%, #6d28d9 50%, #4f46e5 100%)",
+                      }
+                    : {}
+                }
+              />
+            </div>
+          </div>
+        </div>
 
         <div className="fixed inset-x-0 bottom-0 w-full px-3 pb-3 flex items-center justify-between gap-3">
           {isLoggedIn ? (

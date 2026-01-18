@@ -1,12 +1,19 @@
 import "./loom-agent";
 import { isFirstLaunch } from "@/lib/storage";
 import { initDevModeHandlers } from "./dev-mode-handlers";
+import { onMessage } from "@/lib/message";
+import flexbarClient from "./flexbar-client";
 
 export default async function main() {
   console.log("[loom-background] Background script loaded.");
 
   // Initialize dev mode message handlers
   initDevModeHandlers();
+
+  // Handle Flexbar suggestion clearing
+  onMessage("clearFlexbarSuggestions", () => {
+    flexbarClient.sendSuggestions([], false);
+  });
 
   // 检查是否首次启动
   const firstLaunch = await isFirstLaunch.getValue();

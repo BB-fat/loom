@@ -1,5 +1,12 @@
 import { useKeyboardListener } from "@/hooks/keyboard";
-import { useRef, useState, useEffect, useMemo, useCallback } from "react";
+import {
+  useRef,
+  useState,
+  useEffect,
+  useMemo,
+  useCallback,
+  MutableRefObject,
+} from "react";
 import tabBehaviorTracker from "@/content/tab-behavior";
 import { useObservable } from "@/hooks/observable";
 import { filter, map } from "rxjs";
@@ -14,9 +21,23 @@ import { Suggestion, Behavior } from "@loom/shared";
 import uuid from "@/lib/uuid";
 import { isExtensionInternalPage } from "@/lib/extension-page-detection";
 
+/**
+ * Clear Flexbar suggestions when the local suggestion state is cleared.
+ * Uses a ref to track whether there was a suggestion, to avoid sending
+ * unnecessary clear messages when there was no suggestion to begin with.
+ */
+function clearFlexbarIfNeeded(hadSuggestion: MutableRefObject<boolean>): void {
+  if (hadSuggestion.current) {
+    sendMessage("clearFlexbarSuggestions");
+    hadSuggestion.current = false;
+  }
+}
+
 export default function Hint() {
   const lastTargetEl = useRef<HTMLElement | null>(null);
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
+  // Track whether we have a suggestion to avoid unnecessary Flexbar clear messages
+  const hadSuggestion = useRef(false);
 
   const caretInfo = useObservable(tabBehaviorTracker.caretObservable);
 
@@ -38,6 +59,7 @@ export default function Hint() {
   // Reset suggestion when caret changes
   useEffect(() => {
     if (caretInfo) {
+      clearFlexbarIfNeeded(hadSuggestion);
       setSuggestion(null);
     }
   }, [caretInfo]);
@@ -54,6 +76,7 @@ export default function Hint() {
           return;
         }
         console.log("[loom] suggestion", suggestion);
+        hadSuggestion.current = true;
         setSuggestion(suggestion);
 
         supabase
@@ -107,6 +130,7 @@ export default function Hint() {
           e.stopImmediatePropagation();
           console.log("[loom] accepting suggestion", suggestion);
           insertSuggestionAtCaret(lastTargetEl.current, suggestion.data);
+          clearFlexbarIfNeeded(hadSuggestion);
           setSuggestion(null);
 
           // 上报接受建议事件
@@ -134,6 +158,7 @@ export default function Hint() {
         } else if (e.key === "Escape") {
           e.preventDefault();
           e.stopImmediatePropagation();
+          clearFlexbarIfNeeded(hadSuggestion);
           setSuggestion(null);
 
           // 上报拒绝建议事件

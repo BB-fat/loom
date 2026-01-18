@@ -85,7 +85,64 @@ src/
 
 packages/
 ├── shared/              # Shared TypeScript types (Suggestion, Behavior, BrowserContext)
-└── login-email/         # Email template generator
+├── login-email/         # Email template generator
+└── LoomFlexbarPlugin/   # Flexbar hardware device plugin for displaying suggestions
 
 supabase/                # Edge Functions and migrations
 ```
+
+## LoomFlexbarPlugin
+
+A companion plugin for [Flexbar](https://flexdocumentation.readthedocs.io/) hardware devices that displays Loom AI suggestions on the physical device's display.
+
+### Tech Stack
+- **Runtime**: Node.js (CommonJS)
+- **SDK**: @eniac/flexdesigner ^1.0.7
+- **Communication**: WebSocket (ws ^8.19.0)
+- **Build**: Rollup 4 with plugins (commonjs, node-resolve, json, terser)
+
+### Architecture
+The plugin acts as a WebSocket server (`ws://localhost:7788`) that the Loom browser extension connects to as a client.
+
+**Communication Flow**:
+1. Flexbar plugin starts WebSocket server on port 7788
+2. Loom browser extension (background script) connects as client
+3. Loom sends `suggestions_update` messages when AI generates suggestions
+4. Flexbar displays suggestions on device screen
+5. User clicks suggestion on Flexbar device
+6. Plugin sends `suggestion_clicked` event back to Loom
+7. Loom extension executes the actual text input in the browser
+
+**Core Modules** (`src/modules/`):
+- `websocket-server.js` - WebSocket server managing client connections
+- `suggestion-manager.js` - Tracks current suggestions state
+- `connection-status.js` - Monitors Loom extension connection state
+- `flexbar-renderer.js` - Renders UI to Flexbar device using Flex SDK
+
+**Key Types (CIDs)**:
+- `com.bbfat.loomflexbarplugin.status` - Connection status indicator
+- `com.bbfat.loomflexbarplugin.suggestions` - Suggestion display key
+
+### WebSocket Protocol
+```json
+// Loom → Flexbar: Update suggestions
+{ "type": "suggestions_update", "data": { "suggestions": [...] } }
+
+// Loom → Flexbar: Status update
+{ "type": "status_update", "data": { "connected": true } }
+
+// Flexbar → Loom: User clicked suggestion
+{ "type": "suggestion_clicked", "data": { "suggestionId": "uuid" } }
+```
+
+### Development
+```bash
+cd packages/LoomFlexbarPlugin
+npm run dev      # Watch mode with auto-reload
+npm run build    # Production build
+```
+
+### System Requirements
+- macOS 10.15+ or Windows 10+
+- FlexDesigner software 1.3.0+
+- Flexbar device with firmware 1.0.0+

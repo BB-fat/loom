@@ -21,6 +21,7 @@ import type { BrowserContext, ClipboardInfo, CursorInfo } from "@loom/shared";
 import behaviorHistory from "../behavior-history";
 import { tabBehaviorObservable } from "../tab-behavior-observable";
 import { caseCollector } from "../case-collector";
+import flexbarClient from "../flexbar-client";
 
 export type TabBehaviorObservable = Observable<ExtMessage<"dispatchBehavior">>;
 
@@ -102,7 +103,15 @@ class LoomAgent {
             }),
             filter((suggestions) => suggestions.length > 0),
             map((suggestions) => suggestions[0]),
-            tap((suggestion) => this.sendSuggestion(suggestion, tabId)),
+            tap((suggestion) => {
+              this.sendSuggestion(suggestion, tabId);
+              // Send to Flexbar (non-blocking)
+              try {
+                flexbarClient.sendSuggestions([suggestion], true);
+              } catch (error) {
+                console.error("[loom] Failed to send to Flexbar:", error);
+              }
+            }),
             catchError((_err) => {
               // ignore cancellation and missing config errors to avoid breaking main flow
               return EMPTY;

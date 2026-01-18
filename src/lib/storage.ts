@@ -30,6 +30,17 @@ export const devModeEnabled = storage.defineItem<boolean>(
   { fallback: false },
 );
 
+// Flexbar integration configuration
+export const flexbarEnabled = storage.defineItem<boolean>(
+  "local:flexbarEnabled",
+  { fallback: false },
+);
+
+export const flexbarServerUrl = storage.defineItem<string>(
+  "local:flexbarServerUrl",
+  { fallback: "ws://localhost:7788" },
+);
+
 export class LocalStorage {
   private prefix: string;
   // 缓存已创建的 storage items，避免重复创建

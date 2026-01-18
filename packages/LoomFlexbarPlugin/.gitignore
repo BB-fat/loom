@@ -1,0 +1,7 @@
+node_modules
+logs
+.vscode
+.env
+package-lock.json
+com.bbfat.loomflexbarplugin.plugin/backend
+com.bbfat.loomflexbarplugin.flexplugin
