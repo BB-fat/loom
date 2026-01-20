@@ -105,9 +105,11 @@ class LoomAgent {
             map((suggestions) => suggestions[0]),
             tap((suggestion) => {
               this.sendSuggestion(suggestion, tabId);
-              // Send to Flexbar (non-blocking)
+              // Send to Flexbar only if connected AND suggestion enabled
               try {
-                flexbarClient.sendSuggestions([suggestion], true);
+                if (flexbarClient.shouldSendSuggestions()) {
+                  flexbarClient.sendSuggestions([suggestion], true);
+                }
               } catch (error) {
                 console.error("[loom] Failed to send to Flexbar:", error);
               }

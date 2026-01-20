@@ -14,7 +14,7 @@ const CONFIG = {
     maxTextLength: 50,
     clickFeedbackDuration: 500,
     renderDebounceMs: 100,
-    defaultTitle: 'Loom 建议'
+    defaultTitle: 'Loom AI'
   }
 };
 

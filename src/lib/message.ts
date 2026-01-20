@@ -9,8 +9,8 @@ import { Suggestion } from "@loom/shared";
 
 // Flexbar connection status
 export interface FlexbarStatus {
-  enabled: boolean;
   connected: boolean;
+  suggestionEnabled: boolean;
 }
 
 interface ProtocolMap {

@@ -4,7 +4,7 @@ import {
   disabledSites,
   loomAgentEnabled,
   devModeEnabled,
-  flexbarEnabled,
+  flexbarSuggestionEnabled,
 } from "@/lib/storage";
 import { Popconfirm } from "antd";
 import { Switch, Button, Popover } from "@/components";
@@ -38,11 +38,13 @@ function App() {
   const [devMode] = useWXTStorage(devModeEnabled, false);
 
   // Flexbar integration state
-  const [flexbarIntegrationEnabled, setFlexbarIntegrationEnabled] =
-    useWXTStorage(flexbarEnabled, false);
+  const [flexbarSuggestionToggle, setFlexbarSuggestionToggle] = useWXTStorage(
+    flexbarSuggestionEnabled,
+    true,
+  );
   const [flexbarStatus, setFlexbarStatus] = useState<FlexbarStatus>({
-    enabled: false,
     connected: false,
+    suggestionEnabled: true,
   });
 
   // Tutorial button hover state
@@ -238,38 +240,30 @@ function App() {
           </div>
         )}
 
-        {/* Flexbar Integration */}
-        <div className="rounded-3xl border border-slate-900/5 bg-white/70 backdrop-blur-md p-3 mt-2">
-          <div className="flex items-center justify-between gap-3 h-6">
-            <div className="flex flex-col">
-              <span className="font-bold">Flexbar 集成</span>
-              <span className="text-[8px] text-slate-500 mt-[-1.5px]">
-                {flexbarStatus.connected ? "已连接" : "未连接"}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              {flexbarIntegrationEnabled && (
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    flexbarStatus.connected ? "bg-green-500" : "bg-slate-300"
-                  }`}
+        {/* Flexbar Integration - Only show when connected */}
+        {flexbarStatus.connected && (
+          <div className="rounded-3xl border border-slate-900/5 bg-white/70 backdrop-blur-md p-3 mt-2">
+            <div className="flex items-center justify-between gap-3 h-6">
+              <div className="flex flex-col">
+                <span className="font-bold">FlexBar</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Switch
+                  checked={Boolean(flexbarSuggestionToggle)}
+                  onChange={(checked) => setFlexbarSuggestionToggle(checked)}
+                  style={
+                    flexbarSuggestionToggle
+                      ? {
+                          background:
+                            "linear-gradient(135deg, #7c3aed 0%, #6d28d9 50%, #4f46e5 100%)",
+                        }
+                      : {}
+                  }
                 />
-              )}
-              <Switch
-                checked={Boolean(flexbarIntegrationEnabled)}
-                onChange={(checked) => setFlexbarIntegrationEnabled(checked)}
-                style={
-                  flexbarIntegrationEnabled
-                    ? {
-                        background:
-                          "linear-gradient(135deg, #7c3aed 0%, #6d28d9 50%, #4f46e5 100%)",
-                      }
-                    : {}
-                }
-              />
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         <div className="fixed inset-x-0 bottom-0 w-full px-3 pb-3 flex items-center justify-between gap-3">
           {isLoggedIn ? (

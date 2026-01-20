@@ -31,14 +31,15 @@ export const devModeEnabled = storage.defineItem<boolean>(
 );
 
 // Flexbar integration configuration
-export const flexbarEnabled = storage.defineItem<boolean>(
-  "local:flexbarEnabled",
-  { fallback: false },
-);
-
 export const flexbarServerUrl = storage.defineItem<string>(
   "local:flexbarServerUrl",
   { fallback: "ws://localhost:7788" },
+);
+
+// Flexbar AI suggestion toggle (controls whether suggestions are sent to FlexBar)
+export const flexbarSuggestionEnabled = storage.defineItem<boolean>(
+  "local:flexbarSuggestionEnabled",
+  { fallback: true },
 );
 
 export class LocalStorage {

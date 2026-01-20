@@ -4,10 +4,13 @@
  * Connects to the LoomFlexbarPlugin WebSocket server to:
  * 1. Send suggestions to be displayed on Flexbar
  * 2. Receive click events when user taps a suggestion on Flexbar
+ *
+ * The client always attempts to connect. Suggestion display is controlled
+ * by the flexbarSuggestionEnabled toggle.
  */
 
 import { Suggestion } from "@loom/shared";
-import { flexbarEnabled, flexbarServerUrl } from "@/lib/storage";
+import { flexbarServerUrl, flexbarSuggestionEnabled } from "@/lib/storage";
 import { sendMessage, onMessage, FlexbarStatus } from "@/lib/message";
 
 // WebSocket message types
@@ -49,8 +52,8 @@ class FlexbarClient {
   private ws: WebSocket | null = null;
   private connectionState: ConnectionState = "disconnected";
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-  private enabled = false;
   private serverUrl = "ws://localhost:7788";
+  private suggestionEnabled = true;
 
   // Cache of current suggestions for reconnect sync and click handling
   private currentSuggestions: Suggestion[] = [];
@@ -64,41 +67,37 @@ class FlexbarClient {
    */
   private async init() {
     // Load initial configuration
-    this.enabled = (await flexbarEnabled.getValue()) ?? false;
     this.serverUrl =
       (await flexbarServerUrl.getValue()) ?? "ws://localhost:7788";
+    this.suggestionEnabled =
+      (await flexbarSuggestionEnabled.getValue()) ?? true;
 
     console.log(LOG_PREFIX, "Initialized", {
-      enabled: this.enabled,
       serverUrl: this.serverUrl,
+      suggestionEnabled: this.suggestionEnabled,
     });
 
-    // Watch for configuration changes
-    flexbarEnabled.watch((newValue) => {
-      const wasEnabled = this.enabled;
-      this.enabled = newValue ?? false;
-
-      console.log(LOG_PREFIX, "Config changed: enabled =", this.enabled);
-
-      if (this.enabled && !wasEnabled) {
-        this.connect();
-      } else if (!this.enabled && wasEnabled) {
-        this.disconnect();
-      }
-    });
-
+    // Watch for server URL changes
     flexbarServerUrl.watch((newValue) => {
       const newUrl = newValue ?? "ws://localhost:7788";
       if (newUrl !== this.serverUrl) {
         this.serverUrl = newUrl;
         console.log(LOG_PREFIX, "Config changed: serverUrl =", this.serverUrl);
 
-        // Reconnect with new URL if enabled
-        if (this.enabled) {
-          this.disconnect();
-          this.connect();
-        }
+        // Reconnect with new URL
+        this.disconnect();
+        this.connect();
       }
+    });
+
+    // Watch for suggestion enabled changes
+    flexbarSuggestionEnabled.watch((newValue) => {
+      this.suggestionEnabled = newValue ?? true;
+      console.log(
+        LOG_PREFIX,
+        "Config changed: suggestionEnabled =",
+        this.suggestionEnabled,
+      );
     });
 
     // Set up message handler for getFlexbarStatus
@@ -106,10 +105,8 @@ class FlexbarClient {
       return this.getStatus();
     });
 
-    // Auto-connect if enabled
-    if (this.enabled) {
-      this.connect();
-    }
+    // Always auto-connect on startup
+    this.connect();
   }
 
   /**
@@ -118,11 +115,6 @@ class FlexbarClient {
   public connect() {
     if (this.connectionState !== "disconnected") {
       console.log(LOG_PREFIX, "Already connected or connecting");
-      return;
-    }
-
-    if (!this.enabled) {
-      console.log(LOG_PREFIX, "Flexbar integration disabled, not connecting");
       return;
     }
 
@@ -174,8 +166,8 @@ class FlexbarClient {
       // Send status update
       this.sendStatusUpdate();
 
-      // Send cached suggestions if any
-      if (this.currentSuggestions.length > 0) {
+      // Send cached suggestions if any and suggestion enabled
+      if (this.currentSuggestions.length > 0 && this.suggestionEnabled) {
         this.sendSuggestions(this.currentSuggestions, true);
       }
     };
@@ -188,10 +180,8 @@ class FlexbarClient {
       this.connectionState = "disconnected";
       this.ws = null;
 
-      // Schedule reconnect if still enabled
-      if (this.enabled) {
-        this.scheduleReconnect();
-      }
+      // Always schedule reconnect
+      this.scheduleReconnect();
     };
 
     this.ws.onerror = (error) => {
@@ -287,11 +277,6 @@ class FlexbarClient {
    * Schedule a reconnect attempt with fixed delay
    */
   private scheduleReconnect() {
-    if (!this.enabled) {
-      console.log(LOG_PREFIX, "Flexbar disabled, skipping reconnect");
-      return;
-    }
-
     console.log(LOG_PREFIX, `Scheduling reconnect in ${RECONNECT_DELAY}ms`);
 
     this.reconnectTimer = setTimeout(() => {
@@ -361,9 +346,17 @@ class FlexbarClient {
    */
   public getStatus(): FlexbarStatus {
     return {
-      enabled: this.enabled,
       connected: this.connectionState === "connected",
+      suggestionEnabled: this.suggestionEnabled,
     };
+  }
+
+  /**
+   * Check if suggestions should be sent to Flexbar
+   * Requires both connection AND suggestion toggle enabled
+   */
+  public shouldSendSuggestions(): boolean {
+    return this.connectionState === "connected" && this.suggestionEnabled;
   }
 
   /**

@@ -1,9 +1,9 @@
-body {
-  width: 340px;
-  height: 460px;
-  overflow: auto;
-  background: url('./background.svg') no-repeat center center;
+#root {
+  min-width: 340px;
+  min-height: 460px;
+  background: url('./background.svg') no-repeat top left;
   background-size: cover;
+  background-attachment: local;
 }
 
 .ant-btn-sm {
