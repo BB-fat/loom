@@ -15,7 +15,11 @@ import {
 import uuid from "@/lib/uuid";
 import { Suggestion, limitBrowserContext } from "@loom/shared";
 import { type Behavior } from "@loom/shared";
-import { disabledSites, loomAgentEnabled } from "@/lib/storage";
+import {
+  disabledSites,
+  loomAgentEnabled,
+  flexbarOnlyMode,
+} from "@/lib/storage";
 import { invokeEdgeFunction } from "@/lib/supabase";
 import type { BrowserContext, ClipboardInfo, CursorInfo } from "@loom/shared";
 import behaviorHistory from "../behavior-history";
@@ -104,7 +108,12 @@ class LoomAgent {
             filter((suggestions) => suggestions.length > 0),
             map((suggestions) => suggestions[0]),
             tap((suggestion) => {
-              this.sendSuggestion(suggestion, tabId);
+              // Check flexbarOnlyMode and conditionally send to content script
+              flexbarOnlyMode.getValue().then((isFlexbarOnly) => {
+                if (!isFlexbarOnly) {
+                  this.sendSuggestion(suggestion, tabId);
+                }
+              });
               // Send to Flexbar only if connected AND suggestion enabled
               try {
                 if (flexbarClient.shouldSendSuggestions()) {

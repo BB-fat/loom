@@ -42,6 +42,12 @@ export const flexbarSuggestionEnabled = storage.defineItem<boolean>(
   { fallback: true },
 );
 
+// FlexBar only mode - when enabled, suggestions only display on FlexBar device
+export const flexbarOnlyMode = storage.defineItem<boolean>(
+  "local:flexbarOnlyMode",
+  { fallback: false },
+);
+
 export class LocalStorage {
   private prefix: string;
   // 缓存已创建的 storage items，避免重复创建

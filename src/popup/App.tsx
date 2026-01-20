@@ -5,6 +5,7 @@ import {
   loomAgentEnabled,
   devModeEnabled,
   flexbarSuggestionEnabled,
+  flexbarOnlyMode,
 } from "@/lib/storage";
 import { Popconfirm } from "antd";
 import { Switch, Button, Popover } from "@/components";
@@ -42,6 +43,7 @@ function App() {
     flexbarSuggestionEnabled,
     true,
   );
+  const [flexbarOnly, setFlexbarOnly] = useWXTStorage(flexbarOnlyMode, false);
   const [flexbarStatus, setFlexbarStatus] = useState<FlexbarStatus>({
     connected: false,
     suggestionEnabled: true,
@@ -67,6 +69,13 @@ function App() {
     const interval = setInterval(fetchStatus, 2000);
     return () => clearInterval(interval);
   }, []);
+
+  // Reset flexbarOnly when FlexBar suggestion is disabled
+  useEffect(() => {
+    if (!flexbarSuggestionToggle) {
+      setFlexbarOnly(false);
+    }
+  }, [flexbarSuggestionToggle, setFlexbarOnly]);
 
   useEffect(() => {
     if (isLoggedIn) {
@@ -269,6 +278,32 @@ function App() {
                     />
                   </div>
                 </div>
+                {/* FlexBar Only Mode - Only show when FlexBar suggestion is enabled */}
+                {flexbarSuggestionToggle && (
+                  <>
+                    <div className="h-px bg-slate-900/5 my-2" />
+                    <div className="flex items-center justify-between gap-3 h-6">
+                      <div className="flex flex-col">
+                        <span className="font-bold">仅在 FlexBar 上显示</span>
+                        <span className="text-[8px] text-slate-500 mt-[-1.5px]">
+                          启用后，建议仅在 FlexBar 上显示
+                        </span>
+                      </div>
+                      <Switch
+                        checked={Boolean(flexbarOnly)}
+                        onChange={(checked) => setFlexbarOnly(checked)}
+                        style={
+                          flexbarOnly
+                            ? {
+                                background:
+                                  "linear-gradient(135deg, #7c3aed 0%, #6d28d9 50%, #4f46e5 100%)",
+                              }
+                            : {}
+                        }
+                      />
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </div>
