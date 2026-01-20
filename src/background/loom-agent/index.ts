@@ -100,14 +100,24 @@ class LoomAgent {
               // 限制 BrowserContext 中各个字段的大小
               return limitBrowserContext(browserContext);
             }),
-            switchMap((context) => this.generateSuggestions(context)),
+            switchMap((context) =>
+              this.generateSuggestions(context).pipe(
+                map((suggestions) => ({
+                  suggestions,
+                  contextText: context.cursorInfo?.beforeCursor,
+                })),
+              ),
+            ),
             timeout(10000),
-            tap((suggestions) => {
+            tap(({ suggestions }) => {
               console.log("[loom] suggestions", suggestions);
             }),
-            filter((suggestions) => suggestions.length > 0),
-            map((suggestions) => suggestions[0]),
-            tap((suggestion) => {
+            filter(({ suggestions }) => suggestions.length > 0),
+            map(({ suggestions, contextText }) => ({
+              suggestion: suggestions[0],
+              contextText,
+            })),
+            tap(({ suggestion, contextText }) => {
               // Check flexbarOnlyMode and conditionally send to content script
               flexbarOnlyMode.getValue().then((isFlexbarOnly) => {
                 if (!isFlexbarOnly) {
@@ -117,7 +127,11 @@ class LoomAgent {
               // Send to Flexbar only if connected AND suggestion enabled
               try {
                 if (flexbarClient.shouldSendSuggestions()) {
-                  flexbarClient.sendSuggestions([suggestion], true);
+                  flexbarClient.sendSuggestions(
+                    [suggestion],
+                    true,
+                    contextText,
+                  );
                 }
               } catch (error) {
                 console.error("[loom] Failed to send to Flexbar:", error);

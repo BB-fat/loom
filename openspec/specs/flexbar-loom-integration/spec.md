@@ -24,26 +24,26 @@ The Loom extension background script SHALL initialize a WebSocket client that co
 - **AND** any existing connection SHALL be closed gracefully
 
 ### Requirement: Suggestion Synchronization
-The Loom extension SHALL send generated suggestions to the Flexbar device via WebSocket when a suggestion is generated.
+The Loom browser extension SHALL synchronize suggestions and cursor context to the Flexbar plugin via WebSocket.
 
 #### Scenario: Send suggestion after generation
-- **WHEN** LoomAgent generates a suggestion successfully
+- **WHEN** the LoomAgent generates new suggestions
 - **AND** Flexbar integration is enabled
-- **AND** WebSocket connection is established
-- **THEN** the client SHALL send a `suggestions_update` message to Flexbar
-- **AND** the message SHALL contain the suggestion text and metadata
+- **AND** suggestion display is enabled
+- **THEN** the FlexbarClient SHALL send a `suggestions_update` message
+- **AND** the message SHALL include the suggestions array
+- **AND** the message SHALL include `contextText` containing the last ~10 characters before the cursor
 
 #### Scenario: Multiple suggestions generated
-- **WHEN** LoomAgent generates multiple suggestions
-- **THEN** the client SHALL send all suggestions in a single message
-- **AND** the suggestions array SHALL be ordered by priority
+- **WHEN** multiple suggestions are generated
+- **THEN** all suggestions SHALL be sent to Flexbar
+- **AND** the context text SHALL be included once in the message
 
 #### Scenario: Send when not connected
-- **WHEN** a suggestion is generated
-- **AND** the WebSocket connection is not established
-- **THEN** the client SHALL log a debug message
-- **AND** the client SHALL not throw an error
-- **AND** the suggestion SHALL still be sent to the content script normally
+- **WHEN** suggestions are generated
+- **AND** Flexbar is not connected
+- **THEN** suggestions SHALL be cached for later sync
+- **AND** the context text SHALL also be cached with the suggestions
 
 ### Requirement: Click Event Handling
 The Loom extension SHALL receive and process suggestion click events from the Flexbar device and execute the corresponding text input action.

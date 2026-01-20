@@ -30,7 +30,8 @@ const keyData = {}
 const CIDS = {
   COUNTER: 'com.bbfat.loomflexbarplugin.counter',
   STATUS: 'com.bbfat.loomflexbarplugin.status',
-  SUGGESTIONS: 'com.bbfat.loomflexbarplugin.suggestions'
+  SUGGESTIONS: 'com.bbfat.loomflexbarplugin.suggestions',
+  CONTEXT: 'com.bbfat.loomflexbarplugin.context'
 };
 
 // Helper: Find keys by CID
@@ -47,6 +48,20 @@ function getFirstKeyByCid(cid) {
 // WebSocket -> SuggestionManager / ConnectionStatus
 wsServer.registerHandler('suggestions_update', (data, ws) => {
   suggestionManager.updateSuggestions(data.suggestions);
+  
+  // Update context text on all context keys
+  const contextText = data.contextText;
+  const contextKeys = findKeysByCid(CIDS.CONTEXT);
+  if (contextKeys.length > 0) {
+    logger.info(`Rendering context text to ${contextKeys.length} context key(s): "${contextText || ''}"`);
+    for (const contextKey of contextKeys) {
+      flexbarRenderer.renderContextText(
+        contextKey.serialNumber,
+        contextKey,
+        contextText
+      );
+    }
+  }
 });
 
 wsServer.registerHandler('status_update', (data, ws) => {
@@ -112,12 +127,18 @@ connectionStatus.setStatusChangeCallback((isConnected) => {
     }
   }
   
-  // Clear suggestions container when disconnected
+  // Clear suggestions and context when disconnected
   if (!isConnected) {
     const suggestionsKey = getFirstKeyByCid(CIDS.SUGGESTIONS);
     if (suggestionsKey) {
       // Pass true to refresh and show empty state
       flexbarRenderer.clearSuggestions(suggestionsKey.serialNumber, suggestionsKey, true);
+    }
+    
+    // Clear context keys
+    const contextKeys = findKeysByCid(CIDS.CONTEXT);
+    for (const contextKey of contextKeys) {
+      flexbarRenderer.clearContextText(contextKey.serialNumber, contextKey);
     }
   }
 });
@@ -216,6 +237,15 @@ plugin.on('plugin.alive', (payload) => {
             plugin.draw(payload.serialNumber, key, 'draw');
           }
           logger.info('Suggestions container initialized');
+      } else if (key.cid === CIDS.CONTEXT) {
+          logger.info('Context key registered');
+          // Initialize context key with default state
+          flexbarRenderer.renderContextText(
+            payload.serialNumber,
+            key,
+            flexbarRenderer.getCurrentContextText()
+          );
+          logger.info('Context key initialized');
       }
     }
     

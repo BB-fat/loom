@@ -12,7 +12,7 @@ export default async function main() {
 
   // Handle Flexbar suggestion clearing
   onMessage("clearFlexbarSuggestions", () => {
-    flexbarClient.sendSuggestions([], false);
+    flexbarClient.sendSuggestions([], false, undefined);
   });
 
   // 检查是否首次启动

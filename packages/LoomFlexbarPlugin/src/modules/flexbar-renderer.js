@@ -13,8 +13,10 @@ class FlexbarRenderer {
     // Configuration
     this.maxSuggestions = options.maxSuggestions || 1;
     this.maxTextLength = options.maxTextLength || 50;
+    this.maxContextLength = options.maxContextLength || 10;
     this.clickFeedbackDuration = options.clickFeedbackDuration || 500;
     this.defaultTitle = options.defaultTitle || 'Loom';
+    this.defaultContextTitle = options.defaultContextTitle || '...';
     
     // Colors
     this.colors = {
@@ -22,7 +24,9 @@ class FlexbarRenderer {
       disconnected: options.disconnectedColor || '#F44336', // Red
       sending: options.sendingColor || '#2196F3',           // Blue
       suggestion: options.suggestionColor || '#424242',     // Gray
-      suggestionText: options.suggestionTextColor || '#FFFFFF' // White
+      suggestionText: options.suggestionTextColor || '#FFFFFF', // White
+      context: options.contextColor || '#616161',           // Darker gray for context
+      contextText: options.contextTextColor || '#FFFFFF'    // White
     };
 
     // Internal state
@@ -31,6 +35,7 @@ class FlexbarRenderer {
     // Debounce state
     this.renderDebounceTimer = null;
     this.lastSuggestion = null;  // Track the currently displayed suggestion
+    this.lastContextText = null; // Track the currently displayed context text
   }
 
   /**
@@ -240,6 +245,108 @@ class FlexbarRenderer {
   }
 
   /**
+   * Format context text for display
+   * Truncates from the beginning and adds "..." prefix if too long
+   * @param {string} text - Text to format
+   * @returns {string} Formatted text
+   */
+  _formatContextText(text) {
+    if (!text || typeof text !== 'string') return this.defaultContextTitle;
+    // Replace multiple whitespace with single space
+    let formatted = text.replace(/\s+/g, ' ').trim();
+    if (!formatted) return this.defaultContextTitle;
+    // If text is longer than maxContextLength, truncate from the beginning
+    if (formatted.length > this.maxContextLength) {
+      return '...' + formatted.substring(formatted.length - this.maxContextLength);
+    }
+    return formatted;
+  }
+
+  /**
+   * Render context text (preceding text before cursor)
+   * @param {string} serialNumber - Device serial number
+   * @param {Object} contextKey - The context key object
+   * @param {string} contextText - The context text to display
+   */
+  renderContextText(serialNumber, contextKey, contextText) {
+    try {
+      if (!serialNumber || !contextKey) {
+        logger.warn('FlexbarRenderer: Missing serialNumber or contextKey');
+        return;
+      }
+
+      // Check if context text actually changed
+      if (contextText === this.lastContextText) {
+        logger.info('FlexbarRenderer: Context text unchanged, skipping render');
+        return;
+      }
+
+      logger.info(`FlexbarRenderer: Rendering context text: "${contextText || ''}"`);
+
+      const displayText = this._formatContextText(contextText);
+      
+      // Update key appearance
+      contextKey.title = displayText;
+      contextKey.style = contextKey.style || {};
+      contextKey.style.showTitle = true;
+      contextKey.style.showIcon = false;
+      contextKey.style.bgColor = this.colors.context;
+      contextKey.style.fgColor = this.colors.contextText;
+
+      // Draw the updated key
+      plugin.draw(serialNumber, contextKey, 'draw');
+      
+      // Update state
+      this.lastContextText = contextText;
+
+      logger.info(`FlexbarRenderer: Context text rendered: "${displayText}"`);
+    } catch (error) {
+      logger.error('FlexbarRenderer: Error rendering context text:', error);
+    }
+  }
+
+  /**
+   * Clear context text and restore default
+   * @param {string} serialNumber - Device serial number
+   * @param {Object} contextKey - The context key object
+   */
+  clearContextText(serialNumber, contextKey) {
+    try {
+      if (!serialNumber || !contextKey) {
+        logger.warn('FlexbarRenderer: Missing serialNumber or contextKey for clear');
+        return;
+      }
+
+      logger.info('FlexbarRenderer: Clearing context text');
+
+      // Restore default title
+      contextKey.title = this.defaultContextTitle;
+      contextKey.style = contextKey.style || {};
+      contextKey.style.showTitle = true;
+      contextKey.style.showIcon = false;
+      contextKey.style.bgColor = this.colors.context;
+      contextKey.style.fgColor = this.colors.contextText;
+
+      plugin.draw(serialNumber, contextKey, 'draw');
+      
+      // Update state
+      this.lastContextText = null;
+
+      logger.info(`FlexbarRenderer: Context text cleared`);
+    } catch (error) {
+      logger.error('FlexbarRenderer: Error clearing context text:', error);
+    }
+  }
+
+  /**
+   * Get the current context text
+   * @returns {string|null} The current context text or null
+   */
+  getCurrentContextText() {
+    return this.lastContextText;
+  }
+
+  /**
    * Handle suggestion click with visual feedback
    * @param {string} serialNumber - Device serial number
    * @param {Object} suggestionKey - The suggestion key object
@@ -322,6 +429,7 @@ class FlexbarRenderer {
   reset() {
     this.isClicking = false;
     this.lastSuggestion = null;
+    this.lastContextText = null;
     if (this.renderDebounceTimer) {
       clearTimeout(this.renderDebounceTimer);
       this.renderDebounceTimer = null;

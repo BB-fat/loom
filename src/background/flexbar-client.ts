@@ -19,6 +19,7 @@ interface SuggestionsUpdateMessage {
   data: {
     suggestions: Suggestion[];
     visible: boolean;
+    contextText?: string;
   };
 }
 
@@ -57,6 +58,7 @@ class FlexbarClient {
 
   // Cache of current suggestions for reconnect sync and click handling
   private currentSuggestions: Suggestion[] = [];
+  private currentContextText: string | undefined;
 
   private constructor() {
     this.init();
@@ -168,7 +170,11 @@ class FlexbarClient {
 
       // Send cached suggestions if any and suggestion enabled
       if (this.currentSuggestions.length > 0 && this.suggestionEnabled) {
-        this.sendSuggestions(this.currentSuggestions, true);
+        this.sendSuggestions(
+          this.currentSuggestions,
+          true,
+          this.currentContextText,
+        );
       }
     };
 
@@ -301,9 +307,14 @@ class FlexbarClient {
   /**
    * Send suggestions to Flexbar
    */
-  public sendSuggestions(suggestions: Suggestion[], visible: boolean) {
+  public sendSuggestions(
+    suggestions: Suggestion[],
+    visible: boolean,
+    contextText?: string,
+  ) {
     // Update cache
     this.currentSuggestions = suggestions;
+    this.currentContextText = contextText;
 
     if (this.connectionState !== "connected") {
       console.log(
@@ -318,6 +329,7 @@ class FlexbarClient {
       data: {
         suggestions,
         visible,
+        contextText,
       },
     };
 
