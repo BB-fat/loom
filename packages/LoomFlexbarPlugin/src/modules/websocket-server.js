@@ -9,7 +9,14 @@ class WebSocketServerModule {
     this.onConnectionChange = null;
   }
 
+  isRunning() {
+    return this.server != null;
+  }
+
   start() {
+    if (this.server) {
+      return;
+    }
     console.log(`Starting WebSocket server on port ${this.port}...`);
     try {
       this.server = new WebSocket.Server({ port: this.port });
@@ -80,16 +87,21 @@ class WebSocketServerModule {
     });
   }
 
-  stop() {
-    if (this.server) {
-      console.log('Stopping WebSocket server...');
-      this.clients.forEach((client) => client.terminate());
-      this.server.close(() => {
-        console.log('WebSocket server stopped');
-      });
+  stop(callback) {
+    if (!this.server) {
+      if (typeof callback === 'function') callback();
+      return;
+    }
+    console.log('Stopping WebSocket server...');
+    this.clients.forEach((client) => client.terminate());
+    const srv = this.server;
+    srv.close(() => {
       this.server = null;
       this.clients.clear();
-    }
+      if (this.onConnectionChange) this.onConnectionChange(0);
+      console.log('WebSocket server stopped');
+      if (typeof callback === 'function') callback();
+    });
   }
 }
 

@@ -27,6 +27,9 @@ const flexbarRenderer = new FlexbarRenderer(CONFIG.renderer);
 // Store key data
 const keyData = {}
 
+// Track device connection for WS lifecycle (device.status transitions)
+let hadConnectedDevice = false
+
 const CIDS = {
   COUNTER: 'com.bbfat.loomflexbarplugin.counter',
   STATUS: 'com.bbfat.loomflexbarplugin.status',
@@ -43,6 +46,12 @@ function findKeysByCid(cid) {
 function getFirstKeyByCid(cid) {
   const keys = findKeysByCid(cid);
   return keys.length > 0 ? keys[0] : null;
+}
+
+// Helper:是否有已连接的 Flexbar 设备（依 Flex SDK device.status）
+function hasConnectedDevice(devices) {
+  if (!Array.isArray(devices)) return false;
+  return devices.some((d) => d.status === 'connected');
 }
 
 // WebSocket -> SuggestionManager / ConnectionStatus
@@ -165,23 +174,30 @@ plugin.on('ui.message', async (payload) => {
 })
 
 /**
- * Called when device status changes
- * @param {object} devices device status data
- * [
- *  {
- *    serialNumber: '',
- *    deviceData: {
- *       platform: '',
- *       profileVersion: '',
- *       firmwareVersion: '',
- *       deviceName: '',
- *       displayName: ''
- *    }
- *  }
- * ]
+ * Called when device status changes (Flex SDK).
+ * devices[] items have serialNumber, status (e.g. 'connected'), deviceData, etc.
+ * WS lifecycle: run only when ≥1 device has status === 'connected'.
  */
 plugin.on('device.status', (devices) => {
-    logger.info('Device status changed:', devices)
+  logger.info('Device status changed:', devices)
+  const hasConnected = hasConnectedDevice(devices)
+  const wasConnected = hadConnectedDevice
+  hadConnectedDevice = hasConnected
+
+  if (wasConnected && !hasConnected) {
+    if (wsServer.isRunning()) {
+      wsServer.stop(() => {
+        for (const uid of Object.keys(keyData)) delete keyData[uid]
+        flexbarRenderer.reset()
+        logger.info('WS stopped: no Flexbar connected')
+      })
+    }
+  } else if (!wasConnected && hasConnected) {
+    if (!wsServer.isRunning()) {
+      wsServer.start()
+      logger.info('WS started: Flexbar connected')
+    }
+  }
 })
 
 
@@ -306,4 +322,17 @@ plugin.on('plugin.data', (payload) => {
 
 // Connect to flexdesigner and start the plugin
 plugin.start()
-wsServer.start();
+
+;(async () => {
+  let devices = []
+  try {
+    devices = await plugin.getDeviceStatus()
+  } catch (e) {
+    logger.warn('getDeviceStatus failed', e)
+  }
+  hadConnectedDevice = hasConnectedDevice(devices)
+  if (hadConnectedDevice) {
+    wsServer.start()
+    logger.info('WS started at init: Flexbar already connected')
+  }
+})()
