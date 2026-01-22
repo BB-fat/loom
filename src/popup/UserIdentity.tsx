@@ -100,7 +100,7 @@ export function UserIdentity({ userProfile }: UserIdentityProps) {
 
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3 h-6">
-          <span className="font-bold">身份模式</span>
+          <span className="font-bold">身份设置</span>
           <Switch
             checked={enabled}
             onChange={handleToggleEnabled}
