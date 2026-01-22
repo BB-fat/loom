@@ -118,9 +118,13 @@ class LoomAgent {
               contextText,
             })),
             tap(({ suggestion, contextText }) => {
-              // Check flexbarOnlyMode and conditionally send to content script
-              flexbarOnlyMode.getValue().then((isFlexbarOnly) => {
-                if (!isFlexbarOnly) {
+              // Check flexbarOnlyMode and flexbar connection status to decide whether to send to content script
+              Promise.all([
+                flexbarOnlyMode.getValue(),
+                Promise.resolve(flexbarClient.getStatus().connected),
+              ]).then(([isFlexbarOnly, isFlexbarConnected]) => {
+                // 如果 flexbarOnlyMode 关闭，或者 flexbarOnlyMode 开启但 flexbar 未连接，则在浏览器中显示
+                if (!isFlexbarOnly || (isFlexbarOnly && !isFlexbarConnected)) {
                   this.sendSuggestion(suggestion, tabId);
                 }
               });

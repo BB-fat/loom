@@ -143,6 +143,7 @@ class FlexbarRenderer {
       
       // Update key appearance
       suggestionKey.title = displayText;
+      suggestionKey.style.font = 'PingFang SC';
       suggestionKey.style = suggestionKey.style || {};
       suggestionKey.style.showTitle = true;
       suggestionKey.style.showIcon = false;
@@ -287,6 +288,7 @@ class FlexbarRenderer {
       
       // Update key appearance
       contextKey.title = displayText;
+      contextKey.style.font = 'PingFang SC';
       contextKey.style = contextKey.style || {};
       contextKey.style.showTitle = true;
       contextKey.style.showIcon = false;
