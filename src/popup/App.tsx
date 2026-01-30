@@ -234,6 +234,11 @@ function App() {
               <div>不会存储您的任何隐私数据</div>
             </div>
 
+            {/* 版本号 */}
+            <div className="text-[8px] text-slate-400 ml-3 mt-1">
+              版本 {browser.runtime.getManifest().version}
+            </div>
+
             {/* Developer Mode: Case Viewer Button */}
             {devMode && (
               <div className="rounded-3xl border border-blue-900/20 bg-blue-50/70 backdrop-blur-md pl-4 pr-3 py-3 mt-2">
