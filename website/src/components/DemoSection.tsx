@@ -55,7 +55,7 @@ export default function DemoSection() {
       >
         {/* Section label */}
         <p className="text-center text-sm text-slate-500 mb-8 tracking-widest uppercase">
-          See it in action · 实际演示
+          实际演示
         </p>
 
         {/* Browser chrome */}
@@ -136,7 +136,7 @@ export default function DemoSection() {
                     Tab
                   </span>
                   <span className="text-xs text-slate-600">
-                    to accept · 按 Tab 接受建议
+                    按 Tab 接受建议
                   </span>
                 </motion.div>
               )}
@@ -146,8 +146,7 @@ export default function DemoSection() {
 
         {/* Caption */}
         <p className="text-center text-sm text-slate-600 mt-4">
-          Ghost text appears as you type, powered by AI.
-          <span className="ml-2 text-slate-700">AI 自动预测你的下一句话。</span>
+          AI 自动预测你的下一句话
         </p>
       </motion.div>
     </section>

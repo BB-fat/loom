@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 
-const CHROME_WEBSTORE_URL = '#'
+const CHROME_WEBSTORE_URL = 'https://chromewebstore.google.com/detail/loom/gkhlpajhneckdgjcdlabefjgpjhagibm'
 
 export default function Hero() {
   return (
@@ -42,43 +42,22 @@ export default function Hero() {
 
         {/* Headline */}
         <motion.h1
-          className="text-5xl sm:text-6xl md:text-7xl font-extrabold leading-tight mb-4"
+          className="text-5xl sm:text-6xl md:text-7xl font-extrabold leading-tight mb-6"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2 }}
         >
-          <span className="gradient-text">Write Smarter,</span>
+          <span className="gradient-text">更聪明地书写，</span>
           <br />
-          <span className="text-slate-100">Stay in Flow</span>
+          <span className="text-slate-100">保持心流</span>
         </motion.h1>
 
-        {/* Chinese subtitle */}
+        {/* Description */}
         <motion.p
-          className="text-slate-400 text-base sm:text-lg mb-2"
+          className="text-slate-400 text-base sm:text-lg max-w-xl mb-10"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.6, delay: 0.35 }}
-        >
-          更聪明地书写，保持心流
-        </motion.p>
-
-        {/* English description */}
-        <motion.p
-          className="text-slate-400 text-base sm:text-lg max-w-xl mb-3"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.6, delay: 0.45 }}
-        >
-          AI-powered inline suggestions that appear as you type — across every
-          website.
-        </motion.p>
-
-        {/* Chinese description */}
-        <motion.p
-          className="text-slate-500 text-sm mb-10"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.6, delay: 0.5 }}
         >
           AI 驱动的内联文字建议，在任何网站、任何输入框中实时出现
         </motion.p>
@@ -108,8 +87,7 @@ export default function Hero() {
             <line x1="3.95" y1="6.06" x2="8.54" y2="14" />
             <line x1="10.88" y1="21.94" x2="15.46" y2="14" />
           </svg>
-          <span>Add to Chrome</span>
-          <span className="text-white/70 font-normal text-sm">/ 免费安装</span>
+          <span>免费安装</span>
         </motion.a>
 
         {/* Badge */}
@@ -119,7 +97,7 @@ export default function Hero() {
           animate={{ opacity: 1 }}
           transition={{ duration: 0.5, delay: 0.75 }}
         >
-          Free · Works on every website · No account required
+          免费 · 适用于所有网站 · 无需注册
         </motion.p>
       </motion.div>
 
