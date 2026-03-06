@@ -5,9 +5,9 @@
 set -e
 
 WEBSITE_DIR="/root/loom/website"
-DEPLOY_DIR="/var/www/basebit.top"
+DEPLOY_DIR="/var/www/loom.basebit.top"
 
-echo "🚀 开始部署 website 到 basebit.top"
+echo "🚀 开始部署 website 到 loom.basebit.top"
 
 # 是否需要重新构建
 if [[ "$1" == "--build" ]] || [[ "$1" == "-b" ]]; then
@@ -30,4 +30,4 @@ rm -rf "$DEPLOY_DIR"/*
 cp -r "$WEBSITE_DIR/dist"/* "$DEPLOY_DIR/"
 
 echo "✅ 部署完成!"
-echo "🌐 访问地址: https://basebit.top"
+echo "🌐 访问地址: https://loom.basebit.top"
