@@ -1,9 +1,9 @@
 import { defer, from, finalize } from "npm:rxjs";
 import OpenAI from "npm:openai";
 
-const BASE_URL = "https://openrouter.ai/api/v1";
-export const MODEL_NAME = "deepseek/deepseek-v3.2";
-const API_SECRET = Deno.env.get("OPENROUTER_API_SECRET");
+const BASE_URL = "https://api.siliconflow.cn/v1";
+export const MODEL_NAME = "deepseek-ai/DeepSeek-V4-Flash";
+const API_SECRET = Deno.env.get("SILICONFLOW_API_SECRET");
 
 // LLM 响应结果类型
 export interface LLMResponse {
